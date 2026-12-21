@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // En GitHub Pages el proyecto se sirve en /HabitFlow/; en desarrollo, en la raíz.
+  base: command === 'build' ? '/HabitFlow/' : '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -16,4 +18,4 @@ export default defineConfig({
     css: false,
     restoreMocks: true,
   },
-});
+}));

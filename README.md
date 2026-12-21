@@ -29,6 +29,15 @@ npm run lint       # análisis estático
 npm run typecheck  # comprobación de tipos
 ```
 
+## Despliegue en GitHub Pages
+
+El sitio publicado está en `https://josedav97.github.io/HabitFlow/`. Cada push a `main`
+ejecuta el workflow `.github/workflows/deploy.yml`, que instala dependencias, compila con
+`npm run build` (con `base: '/HabitFlow/'`) y publica `dist` en GitHub Pages.
+
+Para que funcione, en **Settings → Pages → Build and deployment** la fuente (*Source*) debe estar
+en **GitHub Actions**. No es necesario subir la carpeta `dist` al repositorio.
+
 ## Arquitectura
 
 ```
