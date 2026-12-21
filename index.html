@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="HabitFlow: construye hábitos que duran. Seguimiento de hábitos local, privado y sin fricción."
+    />
+    <meta name="theme-color" content="#f5f5fa" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>HabitFlow — Hábitos que duran</title>
+    <script>
+      // Aplica el tema antes del primer pintado para evitar destellos (FOUC).
+      (function () {
+        var pref = 'system';
+        try {
+          var raw = localStorage.getItem('habiflow.preferences.v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (
+              parsed &&
+              (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system')
+            ) {
+              pref = parsed.theme;
+            }
+          }
+        } catch (error) {
+          pref = 'system';
+        }
+        var prefersDark = false;
+        try {
+          prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        } catch (error) {
+          prefersDark = false;
+        }
+        var theme = pref === 'system' ? (prefersDark ? 'dark' : 'light') : pref;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0a13' : '#f5f5fa');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

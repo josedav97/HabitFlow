@@ -1,0 +1,219 @@
+# HabitFlow
+
+Aplicación local y privada para construir hábitos que duran. Todo el progreso vive en el
+dispositivo del usuario: sin cuentas, sin servidores y sin dependencias de red.
+
+> **Estado:** Fase 3 (Gestión de hábitos) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
+
+## Stack
+
+- **React 19** + **TypeScript** + **Vite 8**
+- **Tailwind CSS v4** (plugin oficial de Vite) y **Lucide React** para iconografía
+- **IndexedDB** (capa propia con migraciones versionadas) para los datos de dominio
+- **localStorage** para preferencias de la app
+- **Vitest + Testing Library + fake-indexeddb** para pruebas
+- **ESLint 10** (flat config) con `typescript-eslint` y reglas de React Hooks
+
+## Puesta en marcha
+
+Requiere Node.js 20.19+ (desarrollado con Node 26).
+
+```bash
+npm install
+npm run dev        # servidor de desarrollo
+npm run build      # typecheck + build de producción
+npm run preview    # sirve la build de producción
+npm run test       # ejecuta la batería de pruebas
+npm run test:watch # pruebas en modo vigilancia
+npm run lint       # análisis estático
+npm run typecheck  # comprobación de tipos
+```
+
+## Arquitectura
+
+```
+src/
+├─ app/                    # Composición de la aplicación
+│  ├─ App.tsx              # Providers + estados globales (carga, error, onboarding, shell)
+│  ├─ navigation.ts        # Vistas, etiquetas e hashes
+│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/perfiles)
+├─ core/                   # Infraestructura sin dependencias de React
+│  ├─ db/
+│  │  ├─ database.ts       # Conexión, transacciones y helpers tipados de IndexedDB
+│  │  └─ migrations.ts     # Esquema versionado (v1)
+│  ├─ storage/preferences.ts # Preferencias tipadas y saneadas en localStorage
+│  └─ utils/               # cn, ids, fechas locales (claves YYYY-MM-DD, semanas ISO)
+├─ components/
+│  ├─ ui/                  # Primitivas reutilizables: Button, Input, Textarea, Modal,
+│  │                       # ConfirmDialog, Avatar, Logo, ToastProvider
+│  └─ layout/              # AppShell, Sidebar, Topbar, MobileNav
+├─ features/
+│  ├─ preferences/         # Tema de la interfaz (claro / oscuro / sistema)
+│  │  ├─ theme.ts          # Resolución del tema, aplicación al DOM y transición circular
+│  │  ├─ themeContext.ts / ThemeProvider.tsx / useTheme.ts
+│  │  └─ components/       # ThemeToggle, ThemeSelector, AppearanceCard
+│  ├─ profiles/            # Dominio + estado + UI de perfiles
+│  │  ├─ types.ts          # Profile, paleta de colores, avatares
+│  │  ├─ profileValidation.ts
+│  │  ├─ profileRepository.ts  # Acceso a IndexedDB (store `profiles` + borrado en cascada)
+│  │  ├─ profileService.ts     # Reglas de negocio y errores tipados
+│  │  ├─ profilesContext.ts / ProfilesProvider.tsx / useProfiles.ts
+│  │  ├─ components/       # Onboarding, ProfileFormFields, ProfileFormModal,
+│  │  │                    # ProfileCard, ProfileSwitcher, DeleteProfileDialog
+│  │  └─ pages/ProfilesPage.tsx
+│  ├─ habits/              # Dominio + estado + UI de hábitos y registros diarios
+│  │  ├─ types.ts          # Habit, HabitEntry, tipos, iconos, colores y días
+│  │  ├─ habitValidation.ts    # Normalización, validación y lectura segura de registros
+│  │  ├─ habitRepository.ts    # Acceso a IndexedDB (`habits`, `entries`) y borrado en cascada
+│  │  ├─ habitService.ts       # Reglas de negocio y errores tipados
+│  │  ├─ habitFormat.ts        # Programación, etiquetas y progreso semanal
+│  │  ├─ habitsContext.ts / HabitsProvider.tsx / useHabits.ts / useToday.ts
+│  │  ├─ components/       # HabitFormModal, HabitIcon, TodayHabitCard, HabitManageCard,
+│  │  │                    # ArchivedHabitCard, RelapseDialog, DeleteHabitDialog
+│  │  └─ pages/HabitsPage.tsx
+│  └─ dashboard/
+│     ├─ components/TodaySummaryCard.tsx
+│     └─ pages/DashboardPage.tsx
+└─ test/                   # setup.ts y mock controlable de matchMedia
+```
+
+### Capas y reglas
+
+- **`core`** no conoce React ni features: solo IndexedDB, localStorage y utilidades.
+- **`features/*`** contiene tipos, repositorios (acceso a datos), servicios (reglas de negocio),
+  estado (contexto) y UI de la feature.
+- **`components/ui`** y **`components/layout`** son presentacionales y reutilizables.
+- **`app`** compone todo y decide qué pantalla mostrar.
+- Las rutas `@/…` apuntan a `src/…`.
+
+## Persistencia
+
+### IndexedDB — base `habiflow` (versión 1)
+
+| Store          | keyPath | Índices                                                                 |
+| -------------- | ------- | ----------------------------------------------------------------------- |
+| `profiles`     | `id`    | `by-name-key` (único, `nameKey`)                                        |
+| `habits`       | `id`    | `by-profile` (`profileId`)                                              |
+| `entries`      | `id`    | `by-profile`, `by-habit`, `by-habit-date` (`habitId,date`), `by-profile-date` |
+| `achievements` | `id`    | `by-profile`, `by-profile-key` (`profileId,key`)                        |
+
+- Los cambios de esquema se hacen añadiendo una nueva entrada a `migrations` (nunca modificando
+  una ya publicada). `LATEST_DB_VERSION` se deriva de la lista.
+- `withTransaction` encapsula el trabajo en una transacción y garantiza `abort` + propagación de
+  errores.
+
+### Aislamiento entre perfiles
+
+- Todos los stores de dominio guardan `profileId` y tienen un índice `by-profile`.
+- Los repositorios de cada feature deberán consultar **siempre** filtrando por el perfil activo.
+- `deleteProfileWithData` borra en una única transacción el perfil y sus registros en `habits`,
+  `entries` y `achievements`. Está cubierto por pruebas que verifican que los datos de otros
+  perfiles permanecen intactos.
+- Los hábitos y sus registros se leen siempre filtrando por el perfil activo; los registros
+  heredados o incompletos se ignoran al leer para no romper la interfaz.
+
+### Hábitos y registros
+
+- **`habits`**: `{ id, profileId, name, nameKey, kind: 'build' | 'quit', icon, tone, frequency,
+  target: { quantity, unit } | null, status: 'active' | 'archived', archivedAt, createdAt, updatedAt }`.
+  - `frequency` es `{ type: 'daily' }`, `{ type: 'weekdays', days: [1..7] }` (lunes = 1) o
+    `{ type: 'weekly', timesPerWeek: 1..7 }`. Los hábitos a abandonar son siempre diarios y sin
+    objetivo de cantidad.
+  - El nombre se normaliza y es único por perfil (sin distinguir mayúsculas ni espacios extra),
+    incluso frente a hábitos archivados.
+- **`entries`**: `{ id: `${habitId}:${date}`, profileId, habitId, date: 'YYYY-MM-DD', status:
+  'completed' | 'relapse', count, note, createdAt, updatedAt }`. El id determinista garantiza un
+  único registro por hábito y día local; `completed` cuenta como hecho (o día limpio) y `relapse`
+  guarda una nota opcional en hábitos a abandonar.
+- **Borrado en cascada**: al eliminar un hábito se borran todos sus registros en la misma
+  transacción (`by-habit`). Al eliminar un perfil se borran sus hábitos y registros.
+- **Cálculos**: la programación de hoy depende de la frecuencia (los hábitos «veces por semana»
+  cuentan cualquier día) y el progreso semanal se calcula de lunes a domingo.
+
+### localStorage — clave `habiflow.preferences.v1`
+
+```json
+{ "activeProfileId": "uuid-del-perfil-activo", "theme": "system" }
+```
+
+- `theme` acepta `"light"`, `"dark"` o `"system"` (por defecto `"system"`).
+- Se sanea cualquier valor leído (JSON corrupto, tipos incorrectos, campos desconocidos). Las
+  preferencias antiguas sin `theme` se migran solas a `"system"`.
+- Si el perfil guardado ya no existe, se activa el primero disponible; si no hay perfiles, `null`.
+- Si localStorage no está disponible, la app sigue funcionando en memoria.
+
+## Tema y sistema de diseño
+
+- **Tokens semánticos** definidos en `src/index.css` (`--hf-canvas`, `--hf-surface`, `--hf-line`,
+  `--hf-ink-*`, `--hf-accent-*`, `--hf-success-*`, `--hf-danger-*`, sombras…). Los componentes
+  usan utilidades como `bg-surface`, `text-ink-muted` o `border-line`, nunca colores fijos por
+  tema; así todo el diseño se adapta con un solo cambio de tokens.
+- **Tema claro / oscuro / sistema**: `ThemeProvider` resuelve la preferencia, la aplica a
+  `<html data-theme="…">` (junto a `color-scheme` y `meta[name="theme-color"]`), escucha cambios
+  del sistema operativo y sincroniza el tema entre pestañas mediante el evento `storage`.
+- **Sin destellos (FOUC)**: un script en línea en `index.html` lee la preferencia y fija
+  `data-theme` antes de que se pinte la aplicación.
+- **Transición circular**: al cambiar de tema se usa la View Transitions API con una expansión
+  `clip-path` desde el botón pulsado; si el navegador no la soporta o hay movimiento reducido, el
+  cambio es inmediato.
+- **Selector accesible**: la tarjeta «Apariencia» del dashboard usa radios nativos con vistas
+  previas de cada tema; el botón sol/luna de la barra superior (y del onboarding) alterna rápido
+  entre claro y oscuro.
+
+## Funcionalidad actual (Fase 3)
+
+- **Onboarding** cuando no hay perfiles: nombre, avatar y color con validación y botón de tema.
+- **Crear, editar, cambiar y eliminar perfiles** desde la interfaz.
+- **Selector de perfil** en la barra superior con navegación por teclado (flechas, Escape).
+- **Eliminación segura**: diálogo de confirmación, borrado en cascada y activación automática de
+  otro perfil (o vuelta al onboarding si era el último).
+- **Restauración de sesión**: al reabrir la app se recupera el último perfil activo y el tema.
+- **Apariencia**: tema claro, oscuro o del sistema persistente, con botón rápido siempre accesible.
+- **Hábitos positivos y a abandonar** (página «Hábitos», `#/habitos`):
+  - Crear y editar con nombre, tipo, icono, color, frecuencia (todos los días, días concretos o
+    veces por semana) y objetivo diario (cantidad + unidad) en los positivos.
+  - Sección «Hoy» con los hábitos programados, progreso del día, check de cumplimiento y progreso
+    semanal en los hábitos «veces por semana».
+  - Hábitos a abandonar: marcar día limpio, registrar una recaída con nota opcional (diálogo
+    comprensivo) y deshacer.
+  - Lista «Todos los hábitos» con edición, archivado y eliminación; sección «Archivados» para
+    reactivar o eliminar conservando el historial hasta el borrado definitivo.
+  - Estados vacío, de carga y de error con reintento; toasts y validación por campo.
+- **Panel principal** con resumen de solo lectura de los hábitos de hoy y acceso a la página de
+  Hábitos, además de la hoja de ruta actualizada (Calendario, Logros, Estadísticas, Sin conexión).
+- **Estados de carga y error** con reintento si IndexedDB no está disponible.
+- **Diseño responsive**: sidebar en escritorio (≥1024 px), navegación inferior en móvil, modales
+  como hoja inferior en móvil (foco atrapado, Escape, restauración del foco), toasts con barra de
+  progreso y respeto por `prefers-reduced-motion`.
+
+## Pruebas
+
+```bash
+npm run test
+```
+
+- `src/core/db/database.test.ts`: esquema, índices, persistencia tras reconexión, índice único.
+- `src/core/storage/preferences.test.ts`: defaults, fusión, datos corruptos, saneado y `theme`.
+- `src/features/preferences/theme.test.ts`: resolución de tema, aplicación al DOM, theme-color,
+  transición circular con View Transitions y omisión con movimiento reducido.
+- `src/core/utils/date.test.ts`: claves locales `YYYY-MM-DD`, validación, día ISO, suma de días,
+  semana de lunes a domingo y formato largo.
+- `src/features/profiles/profileService.test.ts`: creación, validación, duplicados, edición,
+  errores `NOT_FOUND` y borrado en cascada con aislamiento entre perfiles.
+- `src/features/habits/habitService.test.ts`: creación y normalización, reglas de hábitos a
+  abandonar, validación, duplicados por perfil, edición, archivo/reactivación, cumplimiento diario,
+  días limpios, recaídas con nota, borrado en cascada y aislamiento.
+- `src/features/habits/habitFormat.test.ts`: programación por frecuencia, etiquetas legibles,
+  progreso semanal y estado de hoy.
+- `src/app/App.test.tsx`: flujos completos de UI (onboarding, crear, cambiar, selector, editar,
+  eliminar, restauración tras reabrir) y tema (Apariencia, botón rápido, seguimiento del sistema,
+  persistencia y onboarding).
+- `src/features/habits/HabitsPage.test.tsx`: flujos de integración de hábitos (estado vacío,
+  creación con frecuencia y objetivo, validaciones, cumplimiento diario, progreso semanal,
+  recaídas con nota, edición, archivo/reactivación, eliminación con historial, resumen del panel,
+  aislamiento entre perfiles, persistencia y tolerancia a registros heredados).
+
+## Hoja de ruta
+
+Las siguientes fases (calendario, gamificación, estadísticas y PWA) están detalladas en
+[`TASKS.md`](./TASKS.md).

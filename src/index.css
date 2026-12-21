@@ -1,0 +1,349 @@
+@import 'tailwindcss';
+
+/*
+ * El tema se controla con el atributo `data-theme` en <html>. El script en
+ * línea de index.html lo fija antes del primer pintado para evitar destellos.
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+
+  --hf-canvas: #f5f5fa;
+  --hf-surface: #ffffff;
+  --hf-surface-muted: #f8fafc;
+  --hf-surface-strong: #eef1f6;
+  --hf-line: #e4e7ef;
+  --hf-line-subtle: #eef0f5;
+  --hf-line-strong: #cbd2e0;
+
+  --hf-ink: #0f172a;
+  --hf-ink-soft: #3f4a5f;
+  --hf-ink-muted: #64748b;
+  --hf-ink-faint: #94a3b8;
+
+  --hf-accent: #6a45f5;
+  --hf-accent-strong: #5934d6;
+  --hf-accent-soft: #f1eeff;
+  --hf-accent-line: #d7ceff;
+
+  --hf-success: #059669;
+  --hf-success-strong: #047857;
+  --hf-success-soft: #ecfdf5;
+
+  --hf-danger: #e11d48;
+  --hf-danger-strong: #be123c;
+  --hf-danger-soft: #fff1f2;
+
+  --hf-overlay: rgb(2 6 23 / 0.45);
+
+  --hf-shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 10px 28px -16px rgb(15 23 42 / 0.12);
+  --hf-shadow-card-hover: 0 2px 4px rgb(15 23 42 / 0.05), 0 18px 38px -18px rgb(15 23 42 / 0.18);
+  --hf-shadow-card-lg: 0 4px 10px rgb(15 23 42 / 0.05), 0 30px 60px -28px rgb(15 23 42 / 0.25);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --hf-canvas: #0a0a13;
+  --hf-surface: #13131f;
+  --hf-surface-muted: #191928;
+  --hf-surface-strong: #222236;
+  --hf-line: #26263b;
+  --hf-line-subtle: #1e1e30;
+  --hf-line-strong: #3a3a57;
+
+  --hf-ink: #f5f5fc;
+  --hf-ink-soft: #d3d3e6;
+  --hf-ink-muted: #9b9bb8;
+  --hf-ink-faint: #6f6f8e;
+
+  --hf-accent: #a394ff;
+  --hf-accent-strong: #c5baff;
+  --hf-accent-soft: rgb(124 92 255 / 0.16);
+  --hf-accent-line: rgb(139 120 255 / 0.38);
+
+  --hf-success: #34d399;
+  --hf-success-strong: #6ee7b7;
+  --hf-success-soft: rgb(52 211 153 / 0.12);
+
+  --hf-danger: #fb7185;
+  --hf-danger-strong: #fda4af;
+  --hf-danger-soft: rgb(251 113 133 / 0.12);
+
+  --hf-overlay: rgb(0 0 0 / 0.68);
+
+  --hf-shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -18px rgb(0 0 0 / 0.6);
+  --hf-shadow-card-hover: 0 2px 6px rgb(0 0 0 / 0.4), 0 20px 40px -20px rgb(0 0 0 / 0.7);
+  --hf-shadow-card-lg: 0 8px 24px rgb(0 0 0 / 0.45), 0 36px 70px -30px rgb(0 0 0 / 0.8);
+}
+
+@theme {
+  --font-sans:
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-brand-50: #f4f2ff;
+  --color-brand-100: #eae5ff;
+  --color-brand-200: #d7ceff;
+  --color-brand-300: #b9a8ff;
+  --color-brand-400: #977fff;
+  --color-brand-500: #7c5cff;
+  --color-brand-600: #6a45f5;
+  --color-brand-700: #5934d6;
+  --color-brand-800: #4a2cae;
+  --color-brand-900: #3d278b;
+  --color-brand-950: #26175c;
+
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-scale-in: scale-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slide-up: slide-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-toast-in: toast-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-toast-progress: toast-progress 3500ms linear both;
+  --animate-menu-in: menu-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pop: pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-float: float 10s ease-in-out infinite;
+}
+
+/* Tokens semánticos: las utilidades apuntan a las variables del tema activo. */
+@theme inline {
+  --color-canvas: var(--hf-canvas);
+  --color-surface: var(--hf-surface);
+  --color-surface-muted: var(--hf-surface-muted);
+  --color-surface-strong: var(--hf-surface-strong);
+  --color-line: var(--hf-line);
+  --color-line-subtle: var(--hf-line-subtle);
+  --color-line-strong: var(--hf-line-strong);
+  --color-ink: var(--hf-ink);
+  --color-ink-soft: var(--hf-ink-soft);
+  --color-ink-muted: var(--hf-ink-muted);
+  --color-ink-faint: var(--hf-ink-faint);
+  --color-accent: var(--hf-accent);
+  --color-accent-strong: var(--hf-accent-strong);
+  --color-accent-soft: var(--hf-accent-soft);
+  --color-accent-line: var(--hf-accent-line);
+  --color-success: var(--hf-success);
+  --color-success-strong: var(--hf-success-strong);
+  --color-success-soft: var(--hf-success-soft);
+  --color-danger: var(--hf-danger);
+  --color-danger-strong: var(--hf-danger-strong);
+  --color-danger-soft: var(--hf-danger-soft);
+  --color-overlay: var(--hf-overlay);
+
+  --shadow-card: var(--hf-shadow-card);
+  --shadow-card-hover: var(--hf-shadow-card-hover);
+  --shadow-card-lg: var(--hf-shadow-card-lg);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) scale(1.04);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--hf-canvas);
+    color: var(--hf-ink);
+    font-family: var(--font-sans);
+  }
+
+  button,
+  a,
+  input {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--hf-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--hf-accent-line);
+    color: var(--hf-ink);
+  }
+}
+
+@layer components {
+  /* Fondo ambiental suave del panel principal. */
+  .hf-app-ambient {
+    background-image:
+      radial-gradient(
+        64rem 34rem at 10% -12%,
+        color-mix(in srgb, var(--hf-accent) 11%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        52rem 30rem at 100% 0%,
+        color-mix(in srgb, #d946ef 7%, transparent),
+        transparent 60%
+      );
+  }
+
+  [data-theme='dark'] .hf-app-ambient {
+    background-image:
+      radial-gradient(
+        64rem 34rem at 10% -12%,
+        color-mix(in srgb, var(--hf-accent) 14%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        52rem 30rem at 100% 0%,
+        color-mix(in srgb, #d946ef 8%, transparent),
+        transparent 60%
+      );
+  }
+
+  /* Avatar de perfil: tinte del color elegido adaptado al tema activo. */
+  .hf-avatar {
+    background-color: color-mix(in srgb, var(--hf-avatar-color, #7c5cff) 16%, #ffffff);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hf-avatar-color, #7c5cff) 20%, transparent);
+  }
+
+  [data-theme='dark'] .hf-avatar {
+    background-color: color-mix(in srgb, var(--hf-avatar-color, #7c5cff) 24%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hf-avatar-color, #7c5cff) 34%, transparent);
+  }
+
+  /* Icono de hábito: tinte del color elegido, legible en claro y en oscuro. */
+  .hf-habit-icon {
+    background-color: color-mix(in srgb, var(--hf-habit-color, #7c5cff) 13%, #ffffff);
+    color: color-mix(in srgb, var(--hf-habit-color, #7c5cff) 72%, var(--hf-ink));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hf-habit-color, #7c5cff) 22%, transparent);
+  }
+
+  [data-theme='dark'] .hf-habit-icon {
+    background-color: color-mix(in srgb, var(--hf-habit-color, #7c5cff) 22%, transparent);
+    color: color-mix(in srgb, var(--hf-habit-color, #7c5cff) 46%, #ffffff);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hf-habit-color, #7c5cff) 36%, transparent);
+  }
+}
+
+/* Transición circular del cambio de tema con View Transitions API. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-color: var(--hf-line-strong);
+    background-clip: content-box;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
