@@ -1,11 +1,13 @@
-import { Check, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Check, Flame, HeartHandshake, RotateCcw, ShieldCheck, TriangleAlert, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/core/utils/cn';
+import { getRelapseSupportMessage } from '@/features/achievements/motivation';
 import {
   getHabitScheduleSummary,
   getWeeklyProgress,
 } from '../habitFormat';
+import { getHabitStreak } from '../habitStreak';
 import type { Habit, HabitEntry } from '../types';
 import { HabitIcon } from './HabitIcon';
 
@@ -35,6 +37,7 @@ export function TodayHabitCard({
   const done = entry?.status === 'completed';
   const relapse = entry?.status === 'relapse';
   const weeklyProgress = getWeeklyProgress(habit, entries, dateKey);
+  const streak = getHabitStreak(habit, entries, dateKey);
 
   const run = async (action: () => Promise<void>) => {
     if (pending) return;
@@ -83,6 +86,23 @@ export function TodayHabitCard({
             {getHabitScheduleSummary(habit)}
           </p>
 
+          {streak.current > 0 || streak.best > 0 ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              {streak.current > 0 ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-accent-strong">
+                  <Flame aria-hidden="true" className="size-3.5" />
+                  Racha de {streak.current} {streak.current === 1 ? 'día' : 'días'}
+                </span>
+              ) : null}
+              {streak.best > 0 ? (
+                <span className="inline-flex items-center gap-1 text-ink-muted">
+                  <Trophy aria-hidden="true" className="size-3.5 text-ink-faint" />
+                  Récord: {streak.best} {streak.best === 1 ? 'día' : 'días'}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
           {weeklyProgress ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
@@ -112,6 +132,16 @@ export function TodayHabitCard({
           {relapse && entry?.note ? (
             <p className="mt-1.5 text-xs italic leading-relaxed text-ink-muted">
               «{entry.note}»
+            </p>
+          ) : null}
+
+          {relapse ? (
+            <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-surface/70 px-2.5 py-2 text-xs leading-relaxed text-ink-soft">
+              <HeartHandshake
+                aria-hidden="true"
+                className="mt-0.5 size-3.5 shrink-0 text-accent"
+              />
+              <span>{getRelapseSupportMessage(streak.best)}</span>
             </p>
           ) : null}
         </div>

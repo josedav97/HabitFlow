@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/toast/useToast';
+import { getRelapseDialogMessage } from '@/features/achievements/motivation';
+import { getHabitStreak } from '../habitStreak';
 import { useHabits } from '../useHabits';
 import { HABIT_RELAPSE_NOTE_MAX_LENGTH, type Habit } from '../types';
 
@@ -15,12 +17,14 @@ export interface RelapseDialogProps {
 
 /** Diálogo comprensivo para registrar una recaída con una nota opcional. */
 export function RelapseDialog({ habit, date, onClose }: RelapseDialogProps) {
-  const { recordRelapse } = useHabits();
+  const { recordRelapse, entries } = useHabits();
   const { notify } = useToast();
   const noteId = useId();
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const streakBefore = getHabitStreak(habit, entries, date).current;
+  const supportiveMessage = getRelapseDialogMessage(streakBefore);
 
   const handleClose = () => {
     if (!submitting) onClose();
@@ -76,6 +80,11 @@ export function RelapseDialog({ habit, date, onClose }: RelapseDialogProps) {
             <p>
               Hoy no contará como día limpio, pero mañana puedes volver a empezar con calma.
             </p>
+            {supportiveMessage ? (
+              <p className="rounded-xl bg-accent-soft/70 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-accent-strong">
+                {supportiveMessage}
+              </p>
+            ) : null}
           </div>
         </div>
 

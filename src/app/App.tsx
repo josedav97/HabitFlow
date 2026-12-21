@@ -2,6 +2,8 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { ToastProvider } from '@/components/ui/toast/ToastProvider';
+import { AchievementsProvider } from '@/features/achievements/AchievementsProvider';
+import { AchievementsPage } from '@/features/achievements/pages/AchievementsPage';
 import { AppShell } from '@/components/layout/AppShell';
 import { CalendarPage } from '@/features/calendar/pages/CalendarPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
@@ -67,6 +69,8 @@ function AppContent() {
         <HabitsPage />
       ) : view === 'calendar' ? (
         <CalendarPage onNavigate={navigate} />
+      ) : view === 'achievements' ? (
+        <AchievementsPage onNavigate={navigate} />
       ) : (
         <ProfilesPage />
       )}
@@ -80,7 +84,9 @@ export function App() {
       <ToastProvider>
         <ProfilesProvider>
           <HabitsProvider>
-            <AppContent />
+            <AchievementsProvider>
+              <AppContent />
+            </AchievementsProvider>
           </HabitsProvider>
         </ProfilesProvider>
       </ToastProvider>

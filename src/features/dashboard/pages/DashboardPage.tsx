@@ -6,7 +6,6 @@ import {
   Rocket,
   Settings2,
   ShieldCheck,
-  Trophy,
   Users,
   WifiOff,
 } from 'lucide-react';
@@ -15,6 +14,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/core/utils/cn';
 import { formatLongDate, formatShortDate } from '@/core/utils/date';
+import { AchievementsSummaryCard } from '@/features/achievements/components/AchievementsSummaryCard';
 import { TodaySummaryCard } from '@/features/dashboard/components/TodaySummaryCard';
 import { AppearanceCard } from '@/features/preferences/components/AppearanceCard';
 import { ProfileFormModal } from '@/features/profiles/components/ProfileFormModal';
@@ -26,12 +26,6 @@ export interface DashboardPageProps {
 }
 
 const ROADMAP = [
-  {
-    icon: Trophy,
-    title: 'Logros',
-    description: 'Rachas, récords e insignias por tu constancia.',
-    phase: 'Fase 5',
-  },
   {
     icon: BarChart3,
     title: 'Estadísticas',
@@ -138,6 +132,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       </div>
 
       <TodaySummaryCard onOpenHabits={() => onNavigate('habits')} />
+
+      <AchievementsSummaryCard onOpenAchievements={() => onNavigate('achievements')} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <section className="flex flex-col rounded-[28px] border border-line bg-surface p-6 shadow-card">

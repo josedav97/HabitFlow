@@ -54,18 +54,37 @@ export async function deleteEntryById(id: string): Promise<void> {
 }
 
 /**
- * Elimina un hábito y todos sus registros en la misma transacción.
+ * Elimina un hábito, todos sus registros y sus logros en la misma transacción.
  * Devuelve `false` si el hábito no existía.
  */
 export async function deleteHabitWithEntries(id: string): Promise<boolean> {
-  return withTransaction([HABITS, ENTRIES], 'readwrite', async (transaction) => {
-    const existing = await requestToPromise(
-      transaction.objectStore(HABITS).get(id) as IDBRequest<Habit | undefined>,
-    );
-    if (!existing) return false;
+  return withTransaction(
+    [HABITS, ENTRIES, 'achievements'],
+    'readwrite',
+    async (transaction) => {
+      const existing = await requestToPromise(
+        transaction.objectStore(HABITS).get(id) as IDBRequest<Habit | undefined>,
+      );
+      if (!existing) return false;
 
-    await deleteByIndex(transaction, ENTRIES, 'by-habit', id);
-    await requestToPromise(transaction.objectStore(HABITS).delete(id));
-    return true;
-  });
+      await deleteByIndex(transaction, ENTRIES, 'by-habit', id);
+
+      const achievementsStore = transaction.objectStore('achievements');
+      const achievements = await requestToPromise(
+        achievementsStore.index('by-profile').getAll(existing.profileId) as IDBRequest<
+          Array<{ id?: unknown; habitId?: unknown }>
+        >,
+      );
+      await Promise.all(
+        achievements
+          .filter((achievement) => typeof achievement.id === 'string' && achievement.habitId === id)
+          .map((achievement) =>
+            requestToPromise(achievementsStore.delete(achievement.id as string)),
+          ),
+      );
+
+      await requestToPromise(transaction.objectStore(HABITS).delete(id));
+      return true;
+    },
+  );
 }

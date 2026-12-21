@@ -3,7 +3,7 @@
 Aplicación local y privada para construir hábitos que duran. Todo el progreso vive en el
 dispositivo del usuario: sin cuentas, sin servidores y sin dependencias de red.
 
-> **Estado:** Fase 4 (Calendario e historial) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
+> **Estado:** Fase 5 (Gamificación) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
 
 ## Stack
 
@@ -45,7 +45,7 @@ src/
 ├─ app/                    # Composición de la aplicación
 │  ├─ App.tsx              # Providers + estados globales (carga, error, onboarding, shell)
 │  ├─ navigation.ts        # Vistas, etiquetas e hashes
-│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/calendario, #/perfiles)
+│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/calendario, #/logros, #/perfiles)
 ├─ core/                   # Infraestructura sin dependencias de React
 │  ├─ db/
 │  │  ├─ database.ts       # Conexión, transacciones y helpers tipados de IndexedDB
@@ -76,10 +76,20 @@ src/
 │  │  ├─ habitRepository.ts    # Acceso a IndexedDB (`habits`, `entries`) y borrado en cascada
 │  │  ├─ habitService.ts       # Reglas de negocio y errores tipados
 │  │  ├─ habitFormat.ts        # Programación, etiquetas y progreso semanal
+│  │  ├─ habitStreak.ts        # Racha actual, récord personal y resumen por perfil
 │  │  ├─ habitsContext.ts / HabitsProvider.tsx / useHabits.ts / useToday.ts
 │  │  ├─ components/       # HabitFormModal, HabitIcon, TodayHabitCard, HabitManageCard,
 │  │  │                    # ArchivedHabitCard, RelapseDialog, DeleteHabitDialog
 │  │  └─ pages/HabitsPage.tsx
+│  ├─ achievements/        # Gamificación: rachas, insignias y mensajes
+│  │  ├─ types.ts              # Achievement, umbrales de racha (3 a 365 días)
+│  │  ├─ achievementCatalog.ts # Catálogo de insignias con título, descripción e icono
+│  │  ├─ achievementLogic.ts   # Identificadores, validación y cálculo de logros nuevos
+│  │  ├─ achievementRepository.ts # Acceso a IndexedDB (store `achievements`)
+│  │  ├─ motivation.ts         # Mensajes motivacionales y comprensivos ante recaídas
+│  │  ├─ achievementsContext.ts / AchievementsProvider.tsx / useAchievements.ts
+│  │  ├─ components/       # BadgeGrid, HabitStreaksSection, AchievementsSummaryCard
+│  │  └─ pages/AchievementsPage.tsx
 │  ├─ calendar/            # Calendario mensual/anual e historial (solo lectura)
 │  │  ├─ calendarFormat.ts     # Ventana de actividad, resumen diario, intensidad, semanas y historial
 │  │  ├─ components/       # MonthCalendar, DayDetailPanel, YearHeatmap, HabitHistorySection
@@ -161,6 +171,23 @@ src/
 - **Mapa anual**: semanas completas de lunes a domingo (como GitHub Contributions), con etiquetas
   de mes, leyenda de intensidad y desplazamiento horizontal en pantallas pequeñas.
 
+### Logros y rachas
+
+- **Sin cambios de esquema**: los logros usan el store `achievements` ya existente en la versión 1.
+- **Registro `Achievement`**: `{ id: `${profileId}:${habitId}:streak:${días}`, profileId, habitId,
+  key: 'streak:<días>', thresholdDays, unlockedAt }`. El identificador determinista evita
+  duplicados y `by-profile` / `by-profile-key` mantienen los logros aislados por perfil.
+- **Rachas**: solo cuentan los días programados según la frecuencia; en «días concretos» los días
+  libres no rompen ni suman. Un día sin registro o con recaída corta la racha; si hoy sigue
+  pendiente no se rompe (aún queda día). Un hábito archivado congela su racha en `archivedAt`.
+  El récord personal es la mejor racha histórica del hábito.
+- **Insignias**: umbrales de 3, 7, 14, 30, 60, 90, 180 y 365 días. Se evalúan desde el récord de
+  cada hábito al cargar y tras cada cambio; una insignia ya conseguida se conserva aunque después
+  se ajuste un registro. La sincronización inicial es silenciosa y los desbloqueos nuevos se
+  notifican una sola vez con un toast.
+- **Borrado en cascada**: al eliminar un hábito se borran también sus logros en la misma
+  transacción; al eliminar un perfil se borran todos sus datos.
+
 ### localStorage — clave `habiflow.preferences.v1`
 
 ```json
@@ -191,7 +218,7 @@ src/
   previas de cada tema; el botón sol/luna de la barra superior (y del onboarding) alterna rápido
   entre claro y oscuro.
 
-## Funcionalidad actual (Fase 4)
+## Funcionalidad actual (Fase 5)
 
 - **Onboarding** cuando no hay perfiles: nombre, avatar y color con validación y botón de tema.
 - **Crear, editar, cambiar y eliminar perfiles** desde la interfaz.
@@ -219,8 +246,21 @@ src/
     recaídas, navegación entre años, «Este año» y salto al mes al pulsar un día.
   - Historial por hábito con selector (incluidos los archivados), estadísticas y registros
     agrupados por mes; estado vacío con acceso directo a Hábitos.
-- **Panel principal** con resumen de solo lectura de los hábitos de hoy y acceso a la página de
-  Hábitos, además de la hoja de ruta actualizada (Logros, Estadísticas, Sin conexión).
+- **Logros y rachas** (página «Logros», `#/logros`):
+  - Resumen del perfil con mejor racha activa, récord personal e insignias conseguidas, más un
+    mensaje motivacional que se adapta al estado real (racha viva, récord previo o recaídas).
+  - Catálogo de 8 insignias (3, 7, 14, 30, 60, 90, 180 y 365 días) con estado bloqueada o
+    conseguida, fecha, hábitos donde se logró y barra de progreso real hacia la siguiente.
+  - Rachas actuales y récords por hábito, incluidos los archivados, con las insignias de cada uno.
+  - Aviso con toast al desbloquear una insignia nueva y persistencia en IndexedDB sin repetir el
+    aviso al reabrir la app.
+  - Rachas y récord visibles también en las tarjetas de «Hoy» de Hábitos.
+  - Mensajes comprensivos ante recaídas: en el diálogo antes de confirmar (con la racha viva),
+    en la tarjeta del día después de registrar la recaída y en el mensaje motivacional de Logros,
+    conservando siempre el récord personal y las insignias ya conseguidas.
+- **Panel principal** con resumen de solo lectura de los hábitos de hoy, tarjeta de logros y
+  rachas con acceso directo a la página de Logros, además de la hoja de ruta actualizada
+  (Estadísticas, Sin conexión).
 - **Estados de carga y error** con reintento si IndexedDB no está disponible.
 - **Diseño responsive**: sidebar en escritorio (≥1024 px), navegación inferior en móvil, modales
   como hoja inferior en móvil (foco atrapado, Escape, restauración del foco), toasts con barra de
@@ -259,8 +299,20 @@ npm run test
 - `src/features/calendar/CalendarPage.test.tsx`: flujos de integración del calendario (mes con
   indicadores, detalle de días completados/parciales/con recaída, navegación de meses y años, vista
   anual y salto al mes, historial por hábito, estado vacío y hábito archivado).
+- `src/features/habits/habitStreak.test.ts`: racha actual con hoy pendiente, días concretos,
+  recaídas, hábitos archivados y resumen de mejor racha y récord.
+- `src/features/achievements/achievementLogic.test.ts`: umbrales, identificadores deterministas,
+  validación de registros, logros nuevos sin duplicados, aislamiento por perfil y mensajes
+  motivacionales y de recaída.
+- `src/features/achievements/achievementRepository.test.ts`: guardado, orden, filtrado por perfil,
+  tolerancia a registros heredados y borrado en cascada al eliminar un hábito.
+- `src/features/achievements/AchievementsPage.test.tsx`: flujos de integración de logros (rachas,
+  récords e insignias, desbloqueo con aviso, recaída con mensajes comprensivos, aislamiento entre
+  perfiles, persistencia sin repetir avisos y estado vacío).
+
+En total: **92 pruebas en 15 archivos**.
 
 ## Hoja de ruta
 
-Las siguientes fases (gamificación, estadísticas y PWA) están detalladas en
+Las siguientes fases (estadísticas y PWA) están detalladas en
 [`TASKS.md`](./TASKS.md).

@@ -1,6 +1,6 @@
 # HabitFlow — Plan de desarrollo por fases
 
-> Estado actual: **Fase 4 completada** · Siguiente: **Fase 5 — Gamificación**
+> Estado actual: **Fase 5 completada** · Siguiente: **Fase 6 — Estadísticas**
 > Última actualización: 2026-12-21
 
 ## Reglas del proyecto
@@ -126,11 +126,25 @@
 
 **Resultado esperado:** consultar la constancia diaria, mensual y anual, y revisar el historial de cada hábito, todo a partir de los registros reales del perfil activo. ✅
 
-## FASE 5 — Gamificación
-- [ ] Rachas y récords personales.
-- [ ] Insignias y logros (3, 7, 14, 30, 60, 90, 180 y 365 días).
-- [ ] Notificaciones de logros.
-- [ ] Mensajes motivacionales y comprensivos ante recaídas.
+## FASE 5 — Gamificación ✅
+
+### Rachas, logros y mensajes
+- [x] Rachas actuales y récords personales por hábito y resumen del perfil, calculados desde los registros reales (frecuencia, hoy pendiente, recaídas y archivo).
+- [x] Insignias y logros por racha de 3, 7, 14, 30, 60, 90, 180 y 365 días, con estado bloqueada/conseguida, fecha, hábitos y progreso real.
+- [x] Persistencia de logros en IndexedDB (`achievements`) con identificador determinista y aislamiento por perfil; sin cambios de esquema.
+- [x] Evaluación automática de logros al cargar y tras cada cambio, con notificación única al desbloquear una insignia nueva y sincronización inicial silenciosa.
+- [x] Página «Logros» (`#/logros`) con resumen, mensaje motivacional, catálogo de insignias y rachas por hábito; tarjeta de resumen en el panel principal.
+- [x] Mensajes motivacionales y comprensivos ante recaídas en el diálogo, en la tarjeta del día y en la página de Logros.
+- [x] Borrado en cascada de los logros de un hábito al eliminarlo y estados vacío, de carga y de error con reintento.
+
+### Verificación
+- [x] Pruebas unitarias de rachas y récords (hoy pendiente, días concretos, recaídas, archivo y resumen), de lógica de logros (umbrales, identificadores, duplicados y aislamiento), de mensajes y del repositorio (orden, filtrado y borrado en cascada).
+- [x] Pruebas de integración de UI: resumen de rachas e insignias, desbloqueo con aviso, recaída con mensajes comprensivos y conservación del récord, aislamiento entre perfiles, persistencia sin repetir avisos y estado vacío (92 pruebas en 15 archivos).
+- [x] `typecheck`, `lint`, `test` y `build` sin errores ni avisos.
+- [x] Verificación manual en navegador real (claro y oscuro; escritorio 1440×900 y móvil 390×844), sin errores de consola ni desbordamiento horizontal.
+- [x] Ajustes detectados durante las pruebas: la sincronización inicial de logros es silenciosa y no repite avisos al recargar; la navegación inferior con cinco elementos se mantiene legible a 390 px.
+
+**Resultado esperado:** ver rachas y récords personales reales, desbloquear y conservar insignias por constancia con avisos al conseguirlas, y recibir mensajes motivacionales y comprensivos ante recaídas. ✅
 
 ## FASE 6 — Estadísticas
 - [ ] Porcentajes de cumplimiento.
