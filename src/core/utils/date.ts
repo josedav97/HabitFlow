@@ -10,10 +10,49 @@ const shortDateFormatter = new Intl.DateTimeFormat('es-ES', {
   year: 'numeric',
 });
 
+const fullDateFormatter = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 function capitalize(text: string): string {
   if (!text) return text;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** Nombres de los meses en español, de enero a diciembre. */
+export const MONTH_NAMES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+] as const;
+
+/** Abreviaturas de los meses en minúscula, de enero a diciembre. */
+export const MONTH_SHORT_NAMES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
 
 /** Día de la semana en formato ISO: lunes = 1 … domingo = 7. */
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -76,4 +115,63 @@ export function getWeekDateKeys(dateKey: string): string[] {
 /** «Domingo, 20 de diciembre» a partir de una clave `YYYY-MM-DD`. */
 export function formatLongDateFromKey(dateKey: string): string {
   return formatLongDate(parseDateKey(dateKey));
+}
+
+/** «20 dic 2026» a partir de una clave `YYYY-MM-DD`, sin desfase de zona horaria. */
+export function formatShortDateFromKey(dateKey: string): string {
+  return shortDateFormatter.format(parseDateKey(dateKey)).replace('.', '');
+}
+
+/** «Domingo, 20 de diciembre de 2026» a partir de una clave `YYYY-MM-DD`. */
+export function formatFullDateFromKey(dateKey: string): string {
+  return capitalize(fullDateFormatter.format(parseDateKey(dateKey)));
+}
+
+/** «Diciembre 2026» a partir de cualquier clave del mes. */
+export function formatMonthYearFromKey(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** Primer día del mes al que pertenece `dateKey`. */
+export function getMonthStartKey(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return toDateKey(new Date(date.getFullYear(), date.getMonth(), 1));
+}
+
+/** Número de días del mes al que pertenece `dateKey`. */
+export function getDaysInMonth(dateKey: string): number {
+  const date = parseDateKey(dateKey);
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+}
+
+/** Suma o resta meses; el resultado siempre cae en el día 1 del mes. */
+export function addMonthsToKey(dateKey: string, amount: number): string {
+  const date = parseDateKey(dateKey);
+  return toDateKey(new Date(date.getFullYear(), date.getMonth() + amount, 1));
+}
+
+/**
+ * Claves de la cuadrícula mensual completa, empezando en lunes. Incluye los
+ * días de los meses vecinos necesarios para completar las semanas.
+ */
+export function getMonthGridKeys(dateKey: string): string[] {
+  const firstKey = getMonthStartKey(dateKey);
+  const offset = getIsoWeekday(firstKey) - 1;
+  const total = Math.ceil((offset + getDaysInMonth(firstKey)) / 7) * 7;
+  const first = parseDateKey(firstKey);
+  return Array.from({ length: total }, (_, index) =>
+    toDateKey(new Date(first.getFullYear(), first.getMonth(), 1 - offset + index)),
+  );
+}
+
+/** Todas las claves de un año, de enero a diciembre. */
+export function getYearDateKeys(year: number): string[] {
+  const keys: string[] = [];
+  const date = new Date(year, 0, 1);
+  while (date.getFullYear() === year) {
+    keys.push(toDateKey(date));
+    date.setDate(date.getDate() + 1);
+  }
+  return keys;
 }

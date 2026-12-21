@@ -1,6 +1,6 @@
 # HabitFlow — Plan de desarrollo por fases
 
-> Estado actual: **Fase 3 completada** · Siguiente: **Fase 4 — Calendario e historial**
+> Estado actual: **Fase 4 completada** · Siguiente: **Fase 5 — Gamificación**
 > Última actualización: 2026-12-21
 
 ## Reglas del proyecto
@@ -106,12 +106,25 @@
 
 **Resultado esperado:** crear y mantener hábitos positivos o a abandonar, con su programación, objetivo y registro diario persistente y aislado por perfil. ✅
 
-## FASE 4 — Calendario e historial
-- [ ] Calendario mensual interactivo con indicadores.
-- [ ] Consulta de cada día.
-- [ ] Historial individual por hábito.
-- [ ] Calendario anual tipo GitHub Contributions.
-- [ ] Navegación entre meses y años.
+## FASE 4 — Calendario e historial ✅
+
+### Calendario e historial
+- [x] Calendario mensual interactivo con indicadores de progreso, días completados, parciales y recaídas.
+- [x] Consulta de solo lectura de cada día: hábitos programados, estado, progreso y notas de recaída.
+- [x] Historial individual por hábito, agrupado por mes, con estadísticas e inclusión de hábitos archivados.
+- [x] Calendario anual tipo GitHub Contributions, con intensidad por día, resumen y desplazamiento horizontal en móvil.
+- [x] Navegación entre meses y años, botones «Hoy» / «Este año» y salto al mes al pulsar un día del mapa anual.
+- [x] Ventana histórica real: los hábitos archivados conservan sus registros pero dejan de aparecer como programados.
+- [x] Estados vacío, de carga y de error con reintento; sin cambios de esquema en IndexedDB.
+
+### Verificación
+- [x] Pruebas unitarias de utilidades de fecha (cuadrícula mensual, meses, año bisiesto y formatos) y de la lógica del calendario (ventana de actividad, resumen diario, intensidad, semanas del año, etiquetas y agrupación del historial).
+- [x] Pruebas de integración de UI: mes con indicadores, detalle por día, navegación de meses y años, vista anual, historial por hábito, estado vacío y hábito archivado (75 pruebas en 11 archivos).
+- [x] `typecheck`, `lint`, `test` y `build` sin errores ni avisos.
+- [x] Verificación manual en navegador real (claro y oscuro; escritorio 1440×900 y móvil 390×844), sin errores de consola ni desbordamiento horizontal.
+- [x] Correcciones detectadas durante las pruebas: la cuadrícula del calendario y las tarjetas se contraen correctamente en móvil, el historial apila su cabecera en pantallas pequeñas y la vista anual ocupa todo el ancho en escritorio.
+
+**Resultado esperado:** consultar la constancia diaria, mensual y anual, y revisar el historial de cada hábito, todo a partir de los registros reales del perfil activo. ✅
 
 ## FASE 5 — Gamificación
 - [ ] Rachas y récords personales.

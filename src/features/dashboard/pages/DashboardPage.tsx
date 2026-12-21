@@ -27,12 +27,6 @@ export interface DashboardPageProps {
 
 const ROADMAP = [
   {
-    icon: CalendarDays,
-    title: 'Calendario',
-    description: 'Consulta tu constancia mes a mes y año a año.',
-    phase: 'Fase 4',
-  },
-  {
     icon: Trophy,
     title: 'Logros',
     description: 'Rachas, récords e insignias por tu constancia.',

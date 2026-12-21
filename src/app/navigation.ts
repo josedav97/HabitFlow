@@ -1,6 +1,6 @@
-import { Home, ListChecks, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Home, ListChecks, Users, type LucideIcon } from 'lucide-react';
 
-export type AppView = 'dashboard' | 'habits' | 'profiles';
+export type AppView = 'dashboard' | 'habits' | 'calendar' | 'profiles';
 
 export interface NavItem {
   view: AppView;
@@ -12,6 +12,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { view: 'dashboard', label: 'Inicio', hash: '#/inicio', icon: Home },
   { view: 'habits', label: 'Hábitos', hash: '#/habitos', icon: ListChecks },
+  { view: 'calendar', label: 'Calendario', hash: '#/calendario', icon: CalendarDays },
   { view: 'profiles', label: 'Perfiles', hash: '#/perfiles', icon: Users },
 ];
 

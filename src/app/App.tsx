@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { ToastProvider } from '@/components/ui/toast/ToastProvider';
 import { AppShell } from '@/components/layout/AppShell';
+import { CalendarPage } from '@/features/calendar/pages/CalendarPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
 import { HabitsProvider } from '@/features/habits/HabitsProvider';
 import { HabitsPage } from '@/features/habits/pages/HabitsPage';
@@ -64,6 +65,8 @@ function AppContent() {
         <DashboardPage onNavigate={navigate} />
       ) : view === 'habits' ? (
         <HabitsPage />
+      ) : view === 'calendar' ? (
+        <CalendarPage onNavigate={navigate} />
       ) : (
         <ProfilesPage />
       )}

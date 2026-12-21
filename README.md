@@ -3,7 +3,7 @@
 Aplicación local y privada para construir hábitos que duran. Todo el progreso vive en el
 dispositivo del usuario: sin cuentas, sin servidores y sin dependencias de red.
 
-> **Estado:** Fase 3 (Gestión de hábitos) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
+> **Estado:** Fase 4 (Calendario e historial) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
 
 ## Stack
 
@@ -45,13 +45,13 @@ src/
 ├─ app/                    # Composición de la aplicación
 │  ├─ App.tsx              # Providers + estados globales (carga, error, onboarding, shell)
 │  ├─ navigation.ts        # Vistas, etiquetas e hashes
-│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/perfiles)
+│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/calendario, #/perfiles)
 ├─ core/                   # Infraestructura sin dependencias de React
 │  ├─ db/
 │  │  ├─ database.ts       # Conexión, transacciones y helpers tipados de IndexedDB
 │  │  └─ migrations.ts     # Esquema versionado (v1)
 │  ├─ storage/preferences.ts # Preferencias tipadas y saneadas en localStorage
-│  └─ utils/               # cn, ids, fechas locales (claves YYYY-MM-DD, semanas ISO)
+│  └─ utils/               # cn, ids, fechas locales (claves YYYY-MM-DD, semanas ISO, meses y años)
 ├─ components/
 │  ├─ ui/                  # Primitivas reutilizables: Button, Input, Textarea, Modal,
 │  │                       # ConfirmDialog, Avatar, Logo, ToastProvider
@@ -80,6 +80,10 @@ src/
 │  │  ├─ components/       # HabitFormModal, HabitIcon, TodayHabitCard, HabitManageCard,
 │  │  │                    # ArchivedHabitCard, RelapseDialog, DeleteHabitDialog
 │  │  └─ pages/HabitsPage.tsx
+│  ├─ calendar/            # Calendario mensual/anual e historial (solo lectura)
+│  │  ├─ calendarFormat.ts     # Ventana de actividad, resumen diario, intensidad, semanas y historial
+│  │  ├─ components/       # MonthCalendar, DayDetailPanel, YearHeatmap, HabitHistorySection
+│  │  └─ pages/CalendarPage.tsx
 │  └─ dashboard/
 │     ├─ components/TodaySummaryCard.tsx
 │     └─ pages/DashboardPage.tsx
@@ -139,6 +143,24 @@ src/
 - **Cálculos**: la programación de hoy depende de la frecuencia (los hábitos «veces por semana»
   cuentan cualquier día) y el progreso semanal se calcula de lunes a domingo.
 
+### Calendario e historial
+
+- **Sin cambios de esquema**: el calendario reutiliza `habits` y `entries` (versión 1) y es de
+  solo lectura; registrar o deshacer sigue haciéndose desde la página de Hábitos.
+- **Día del calendario**: incluye los hábitos activos ese día según su frecuencia y fecha de
+  creación, y cualquier hábito con un registro esa fecha (aunque esté archivado o fuera de su
+  programación). Un hábito archivado conserva su ventana histórica hasta `archivedAt` y deja de
+  aparecer como programado después.
+- **Resumen diario**: total, completados, recaídas, pendientes y proporción. Los días futuros solo
+  muestran hábitos programados (sin pendientes).
+- **Intensidad anual (0–4)**: 0 sin completados; 1, 2, 3 y 4 según la proporción completada
+  (< 1/3, ≥ 1/3, ≥ 2/3 y 100 %). Las recaídas se marcan con un anillo y las notas se muestran en
+  el detalle del día y en el historial.
+- **Historial por hábito**: registros agrupados por mes de más reciente a más antiguo, con
+  estadísticas de completados / días limpios y recaídas; incluye hábitos archivados.
+- **Mapa anual**: semanas completas de lunes a domingo (como GitHub Contributions), con etiquetas
+  de mes, leyenda de intensidad y desplazamiento horizontal en pantallas pequeñas.
+
 ### localStorage — clave `habiflow.preferences.v1`
 
 ```json
@@ -169,7 +191,7 @@ src/
   previas de cada tema; el botón sol/luna de la barra superior (y del onboarding) alterna rápido
   entre claro y oscuro.
 
-## Funcionalidad actual (Fase 3)
+## Funcionalidad actual (Fase 4)
 
 - **Onboarding** cuando no hay perfiles: nombre, avatar y color con validación y botón de tema.
 - **Crear, editar, cambiar y eliminar perfiles** desde la interfaz.
@@ -188,8 +210,17 @@ src/
   - Lista «Todos los hábitos» con edición, archivado y eliminación; sección «Archivados» para
     reactivar o eliminar conservando el historial hasta el borrado definitivo.
   - Estados vacío, de carga y de error con reintento; toasts y validación por campo.
+- **Calendario e historial** (página «Calendario», `#/calendario`):
+  - Vista mensual de lunes a domingo con indicadores por día (barra de progreso, día completo,
+    progreso parcial y punto de recaída) y navegación entre meses con «Hoy».
+  - Detalle de solo lectura del día seleccionado: hábitos, estado (Hecho, Día limpio, Recaída,
+    Pendiente o Programado), progreso y notas de recaída.
+  - Vista anual tipo GitHub Contributions con intensidad por día, resumen de días con actividad y
+    recaídas, navegación entre años, «Este año» y salto al mes al pulsar un día.
+  - Historial por hábito con selector (incluidos los archivados), estadísticas y registros
+    agrupados por mes; estado vacío con acceso directo a Hábitos.
 - **Panel principal** con resumen de solo lectura de los hábitos de hoy y acceso a la página de
-  Hábitos, además de la hoja de ruta actualizada (Calendario, Logros, Estadísticas, Sin conexión).
+  Hábitos, además de la hoja de ruta actualizada (Logros, Estadísticas, Sin conexión).
 - **Estados de carga y error** con reintento si IndexedDB no está disponible.
 - **Diseño responsive**: sidebar en escritorio (≥1024 px), navegación inferior en móvil, modales
   como hoja inferior en móvil (foco atrapado, Escape, restauración del foco), toasts con barra de
@@ -206,7 +237,11 @@ npm run test
 - `src/features/preferences/theme.test.ts`: resolución de tema, aplicación al DOM, theme-color,
   transición circular con View Transitions y omisión con movimiento reducido.
 - `src/core/utils/date.test.ts`: claves locales `YYYY-MM-DD`, validación, día ISO, suma de días,
-  semana de lunes a domingo y formato largo.
+  semana de lunes a domingo, formatos largos/cortos/mensuales, cuadrícula mensual, suma de meses y
+  días del año (incluido bisiesto).
+- `src/features/calendar/calendarFormat.test.ts`: ventana de actividad de hábitos activos y
+  archivados, hábitos por día, resumen diario, intensidad 0–4, etiquetas accesibles, historial
+  agrupado por mes y semanas/etiquetas del mapa anual.
 - `src/features/profiles/profileService.test.ts`: creación, validación, duplicados, edición,
   errores `NOT_FOUND` y borrado en cascada con aislamiento entre perfiles.
 - `src/features/habits/habitService.test.ts`: creación y normalización, reglas de hábitos a
@@ -221,8 +256,11 @@ npm run test
   creación con frecuencia y objetivo, validaciones, cumplimiento diario, progreso semanal,
   recaídas con nota, edición, archivo/reactivación, eliminación con historial, resumen del panel,
   aislamiento entre perfiles, persistencia y tolerancia a registros heredados).
+- `src/features/calendar/CalendarPage.test.tsx`: flujos de integración del calendario (mes con
+  indicadores, detalle de días completados/parciales/con recaída, navegación de meses y años, vista
+  anual y salto al mes, historial por hábito, estado vacío y hábito archivado).
 
 ## Hoja de ruta
 
-Las siguientes fases (calendario, gamificación, estadísticas y PWA) están detalladas en
+Las siguientes fases (gamificación, estadísticas y PWA) están detalladas en
 [`TASKS.md`](./TASKS.md).

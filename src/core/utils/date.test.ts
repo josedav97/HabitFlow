@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysToKey,
+  addMonthsToKey,
+  formatFullDateFromKey,
   formatLongDateFromKey,
+  formatMonthYearFromKey,
+  formatShortDateFromKey,
   getIsoWeekday,
+  getMonthGridKeys,
+  getMonthStartKey,
   getWeekDateKeys,
+  getYearDateKeys,
   isValidDateKey,
   parseDateKey,
   toDateKey,
@@ -55,5 +62,52 @@ describe('utilidades de fecha', () => {
 
   it('formatea la fecha larga a partir de la clave', () => {
     expect(formatLongDateFromKey('2026-12-20')).toBe('Domingo, 20 de diciembre');
+  });
+
+  it('formatea fechas completas, cortas y meses', () => {
+    expect(formatFullDateFromKey('2026-12-21')).toBe('Lunes, 21 de diciembre de 2026');
+    expect(formatShortDateFromKey('2026-12-21')).toBe('21 dic 2026');
+    expect(formatMonthYearFromKey('2026-12-21')).toBe('Diciembre 2026');
+    expect(formatMonthYearFromKey('2027-01-01')).toBe('Enero 2027');
+  });
+
+  it('suma meses y calcula el inicio y los días del mes', () => {
+    expect(addMonthsToKey('2026-12-15', 1)).toBe('2027-01-01');
+    expect(addMonthsToKey('2027-01-31', -1)).toBe('2026-12-01');
+    expect(addMonthsToKey('2024-02-10', 1)).toBe('2024-03-01');
+    expect(getMonthStartKey('2026-12-21')).toBe('2026-12-01');
+  });
+
+  it('construye la cuadrícula mensual de lunes a domingo', () => {
+    const december = getMonthGridKeys('2026-12-21');
+    // Diciembre de 2026 empieza en martes y tiene 31 días: 35 celdas.
+    expect(december).toHaveLength(35);
+    expect(december[0]).toBe('2026-11-30');
+    expect(december[1]).toBe('2026-12-01');
+    expect(december[34]).toBe('2027-01-03');
+
+    const february = getMonthGridKeys('2026-02-10');
+    // Febrero de 2026 empieza en domingo: 6 días del mes anterior y 28 propios.
+    expect(february).toHaveLength(35);
+    expect(february[0]).toBe('2026-01-26');
+    expect(february[6]).toBe('2026-02-01');
+    expect(february[33]).toBe('2026-02-28');
+
+    const february2027 = getMonthGridKeys('2027-02-10');
+    // Febrero de 2027 empieza en lunes y tiene 28 días: 28 celdas exactas.
+    expect(february2027).toHaveLength(28);
+    expect(february2027[0]).toBe('2027-02-01');
+    expect(february2027[27]).toBe('2027-02-28');
+  });
+
+  it('enumera todos los días de un año, incluidos los bisiestos', () => {
+    const normal = getYearDateKeys(2026);
+    expect(normal).toHaveLength(365);
+    expect(normal[0]).toBe('2026-01-01');
+    expect(normal[364]).toBe('2026-12-31');
+
+    const leap = getYearDateKeys(2024);
+    expect(leap).toHaveLength(366);
+    expect(leap).toContain('2024-02-29');
   });
 });
