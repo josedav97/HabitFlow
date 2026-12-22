@@ -44,7 +44,7 @@ function toErrorMessage(error: unknown): string {
  * cargar todo para garantizar el aislamiento de datos.
  */
 export function HabitsProvider({ children }: { children: ReactNode }) {
-  const { activeProfile } = useProfiles();
+  const { activeProfile, revision } = useProfiles();
   const profileId = activeProfile?.id ?? null;
 
   const [data, setData] = useState<HabitsData | null>(null);
@@ -70,7 +70,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [profileId, attempt]);
+  }, [profileId, attempt, revision]);
 
   const profileError =
     profileId && error?.profileId === profileId ? error.message : null;

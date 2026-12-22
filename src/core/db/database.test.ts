@@ -27,19 +27,20 @@ describe('capa IndexedDB', () => {
       'entries',
       'habits',
       'profiles',
+      'reminders',
     ]);
   });
 
   it('define índices por perfil en todos los stores de dominio', async () => {
     const db = await openDatabase();
     const transaction = db.transaction(
-      ['profiles', 'habits', 'entries', 'achievements'],
+      ['profiles', 'habits', 'entries', 'achievements', 'reminders'],
       'readonly',
     );
 
     expect(Array.from(transaction.objectStore('profiles').indexNames)).toContain('by-name-key');
 
-    for (const store of ['habits', 'entries', 'achievements'] as const) {
+    for (const store of ['habits', 'entries', 'achievements', 'reminders'] as const) {
       expect(Array.from(transaction.objectStore(store).indexNames)).toContain('by-profile');
     }
 

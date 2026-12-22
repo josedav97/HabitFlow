@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/toast/useToast';
+import { BackupCard } from '@/features/backup/components/BackupCard';
 import { DeleteProfileDialog } from '../components/DeleteProfileDialog';
 import { ProfileCard } from '../components/ProfileCard';
 import { ProfileFormModal } from '../components/ProfileFormModal';
@@ -64,6 +65,8 @@ export function ProfilesPage() {
           ))}
         </ul>
       )}
+
+      <BackupCard />
 
       {formState ? (
         <ProfileFormModal

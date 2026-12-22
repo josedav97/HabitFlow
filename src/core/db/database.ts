@@ -3,7 +3,7 @@ import { LATEST_DB_VERSION, runMigrations } from './migrations';
 export const DATABASE_NAME = 'habiflow';
 
 /** Stores de dominio. Todos salvo `profiles` se filtran siempre por `profileId`. */
-export type StoreName = 'profiles' | 'habits' | 'entries' | 'achievements';
+export type StoreName = 'profiles' | 'habits' | 'entries' | 'achievements' | 'reminders';
 
 let connection: Promise<IDBDatabase> | null = null;
 

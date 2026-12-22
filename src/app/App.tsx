@@ -14,6 +14,7 @@ import { Onboarding } from '@/features/profiles/components/Onboarding';
 import { ProfilesPage } from '@/features/profiles/pages/ProfilesPage';
 import { ProfilesProvider } from '@/features/profiles/ProfilesProvider';
 import { useProfiles } from '@/features/profiles/useProfiles';
+import { RemindersProvider } from '@/features/reminders/RemindersProvider';
 import { StatisticsPage } from '@/features/statistics/pages/StatisticsPage';
 import { useHashRoute } from './useHashRoute';
 
@@ -87,9 +88,11 @@ export function App() {
       <ToastProvider>
         <ProfilesProvider>
           <HabitsProvider>
-            <AchievementsProvider>
-              <AppContent />
-            </AchievementsProvider>
+            <RemindersProvider>
+              <AchievementsProvider>
+                <AppContent />
+              </AchievementsProvider>
+            </RemindersProvider>
           </HabitsProvider>
         </ProfilesProvider>
       </ToastProvider>

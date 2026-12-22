@@ -14,7 +14,10 @@ export interface ProfilesContextValue {
   /** Elimina el perfil y todos sus datos. Si era el activo, activa el siguiente disponible. */
   deleteProfile: (id: string) => Promise<void>;
   switchProfile: (id: string) => void;
+  /** Recarga perfiles y datos derivados; incrementa `revision` para refrescar el resto. */
   reload: () => Promise<void>;
+  /** Cambia cada vez que se recarga o importa datos para forzar recargas. */
+  revision: number;
 }
 
 export const ProfilesContext = createContext<ProfilesContextValue | null>(null);

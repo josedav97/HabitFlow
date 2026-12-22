@@ -32,6 +32,13 @@ export const migrations: readonly Migration[] = [
       achievements.createIndex('by-profile-key', ['profileId', 'key']);
     },
   },
+  {
+    version: 2,
+    migrate(db) {
+      const reminders = db.createObjectStore('reminders', { keyPath: 'profileId' });
+      reminders.createIndex('by-profile', 'profileId');
+    },
+  },
 ];
 
 export const LATEST_DB_VERSION = migrations.reduce(

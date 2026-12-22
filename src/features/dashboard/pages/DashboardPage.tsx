@@ -1,13 +1,4 @@
-import {
-  CalendarDays,
-  Check,
-  Pencil,
-  Rocket,
-  Settings2,
-  ShieldCheck,
-  Users,
-  WifiOff,
-} from 'lucide-react';
+import { CalendarDays, Check, Pencil, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -16,23 +7,16 @@ import { formatLongDate, formatShortDate } from '@/core/utils/date';
 import { AchievementsSummaryCard } from '@/features/achievements/components/AchievementsSummaryCard';
 import { TodaySummaryCard } from '@/features/dashboard/components/TodaySummaryCard';
 import { AppearanceCard } from '@/features/preferences/components/AppearanceCard';
+import { PwaCard } from '@/features/pwa/components/PwaCard';
 import { ProfileFormModal } from '@/features/profiles/components/ProfileFormModal';
 import { useProfiles } from '@/features/profiles/useProfiles';
+import { ReminderCard } from '@/features/reminders/components/ReminderCard';
 import { StatisticsSummaryCard } from '@/features/statistics/components/StatisticsSummaryCard';
 import type { AppView } from '@/app/navigation';
 
 export interface DashboardPageProps {
   onNavigate: (view: AppView) => void;
 }
-
-const ROADMAP = [
-  {
-    icon: WifiOff,
-    title: 'Sin conexión',
-    description: 'Instalación como app, recordatorios y copias de seguridad.',
-    phase: 'Fase 7',
-  },
-] as const;
 
 const PRIVACY_POINTS = [
   'Los perfiles, hábitos y registros viven en IndexedDB, dentro de este navegador.',
@@ -131,7 +115,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
       <StatisticsSummaryCard onOpenStatistics={() => onNavigate('statistics')} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ReminderCard />
+        <PwaCard />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
         <section className="flex flex-col rounded-[28px] border border-line bg-surface p-6 shadow-card">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-bold text-ink">Tus perfiles</h2>
@@ -209,44 +198,6 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 <span>{point}</span>
               </li>
             ))}
-          </ul>
-        </section>
-
-        <section className="rounded-[28px] border border-line bg-surface p-6 shadow-card">
-          <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-              <Rocket aria-hidden="true" className="size-5" />
-            </span>
-            <h2 className="text-base font-bold text-ink">Lo que viene</h2>
-          </div>
-          <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-            La base ya está lista. Sobre ella se construirán las siguientes piezas:
-          </p>
-          <ul className="mt-4 flex-1 space-y-2.5">
-            {ROADMAP.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li
-                  key={item.title}
-                  className="flex items-start gap-3 rounded-2xl border border-line-subtle bg-surface-muted/60 p-3"
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-accent shadow-sm ring-1 ring-line">
-                    <Icon aria-hidden="true" className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-ink">{item.title}</h3>
-                      <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-faint ring-1 ring-line">
-                        {item.phase}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-                      {item.description}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
           </ul>
         </section>
       </div>

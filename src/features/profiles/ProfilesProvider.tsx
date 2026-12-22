@@ -40,6 +40,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [status, setStatus] = useState<ProfilesStatus>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
 
   const activateProfile = useCallback((id: string | null) => {
     setActiveProfileId(id);
@@ -77,6 +78,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       applySnapshot(await readProfilesSnapshot());
+      setRevision((previous) => previous + 1);
     } catch (cause) {
       setError(toErrorMessage(cause));
       setStatus('error');
@@ -144,6 +146,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       deleteProfile,
       switchProfile,
       reload,
+      revision,
     }),
     [
       profiles,
@@ -155,6 +158,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       deleteProfile,
       switchProfile,
       reload,
+      revision,
     ],
   );
 

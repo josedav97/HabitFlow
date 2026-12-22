@@ -3,7 +3,7 @@
 Aplicación local y privada para construir hábitos que duran. Todo el progreso vive en el
 dispositivo del usuario: sin cuentas, sin servidores y sin dependencias de red.
 
-> **Estado:** Fase 6 (Estadísticas) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
+> **Estado:** Fase 7 (PWA y funcionalidades finales) completada. Proyecto completo; consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
 
 ## Stack
 
@@ -11,6 +11,8 @@ dispositivo del usuario: sin cuentas, sin servidores y sin dependencias de red.
 - **Tailwind CSS v4** (plugin oficial de Vite) y **Lucide React** para iconografía
 - **IndexedDB** (capa propia con migraciones versionadas) para los datos de dominio
 - **localStorage** para preferencias de la app
+- **PWA propia**: manifest, iconos e instalación nativa; service worker generado en el build sin librerías externas
+- **Notificaciones del sistema** mediante Notification API / `ServiceWorkerRegistration.showNotification`
 - **Vitest + Testing Library + fake-indexeddb** para pruebas
 - **ESLint 10** (flat config) con `typescript-eslint` y reglas de React Hooks
 
@@ -22,7 +24,7 @@ Requiere Node.js 20.19+ (desarrollado con Node 26).
 npm install
 npm run dev        # servidor de desarrollo
 npm run build      # typecheck + build de producción
-npm run preview    # sirve la build de producción
+npm run preview    # sirve la build de producción en /HabitFlow/
 npm run test       # ejecuta la batería de pruebas
 npm run test:watch # pruebas en modo vigilancia
 npm run lint       # análisis estático
@@ -38,6 +40,10 @@ ejecuta el workflow `.github/workflows/deploy.yml`, que instala dependencias, co
 Para que funcione, en **Settings → Pages → Build and deployment** la fuente (*Source*) debe estar
 en **GitHub Actions**. No es necesario subir la carpeta `dist` al repositorio.
 
+`npm run preview` sirve la build con la misma base `/HabitFlow/` para probar en local el service
+worker, el modo sin conexión y la instalación. El service worker solo se registra en producción
+(`npm run build` + `npm run preview`), no en `npm run dev`.
+
 ## Arquitectura
 
 ```
@@ -49,7 +55,7 @@ src/
 ├─ core/                   # Infraestructura sin dependencias de React
 │  ├─ db/
 │  │  ├─ database.ts       # Conexión, transacciones y helpers tipados de IndexedDB
-│  │  └─ migrations.ts     # Esquema versionado (v1)
+│  │  └─ migrations.ts     # Esquema versionado (v1 + v2 con `reminders`)
 │  ├─ storage/preferences.ts # Preferencias tipadas y saneadas en localStorage
 │  └─ utils/               # cn, ids, fechas locales (claves YYYY-MM-DD, semanas ISO, meses y años)
 ├─ components/
@@ -98,11 +104,27 @@ src/
 │  │  ├─ statisticsLogic.ts    # Periodos, cumplimiento, comparaciones, rankings y evolución
 │  │  ├─ components/       # EvolutionChart, HabitRanking, HabitStatsList, StatisticsSummaryCard
 │  │  └─ pages/StatisticsPage.tsx
+│  ├─ pwa/                 # PWA: instalación y service worker
+│  │  ├─ pwaInstall.ts         # Captura de `beforeinstallprompt`, instalación y modo standalone
+│  │  ├─ registerServiceWorker.ts # Registro en producción, estado sin conexión y `navigator.onLine`
+│  │  └─ components/PwaCard.tsx # Estado real de instalación y modo sin conexión
+│  ├─ reminders/           # Recordatorios diarios y notificaciones del sistema
+│  │  ├─ types.ts / reminderLogic.ts / reminderService.ts / reminderRepository.ts
+│  │  ├─ notificationService.ts # Permiso y envío con Notification API o service worker
+│  │  ├─ remindersContext.ts / RemindersProvider.tsx / useReminders.ts
+│  │  └─ components/ReminderCard.tsx
+│  ├─ backup/              # Exportación e importación completa de datos
+│  │  ├─ types.ts / backupValidation.ts / backupService.ts
+│  │  └─ components/BackupCard.tsx
 │  └─ dashboard/
 │     ├─ components/TodaySummaryCard.tsx
 │     └─ pages/DashboardPage.tsx
 └─ test/                   # setup.ts y mock controlable de matchMedia
 ```
+
+En la raíz del proyecto viven `public/` (manifest, iconos PWA y favicon), `pwa/service-worker.js`
+(plantilla del service worker a la que el build inyecta los recursos y la versión) y
+`vite.config.ts` (base `/HabitFlow/` y plugin que genera `dist/sw.js`).
 
 ### Capas y reglas
 
@@ -115,7 +137,7 @@ src/
 
 ## Persistencia
 
-### IndexedDB — base `habiflow` (versión 1)
+### IndexedDB — base `habiflow` (versión 2)
 
 | Store          | keyPath | Índices                                                                 |
 | -------------- | ------- | ----------------------------------------------------------------------- |
@@ -123,6 +145,10 @@ src/
 | `habits`       | `id`    | `by-profile` (`profileId`)                                              |
 | `entries`      | `id`    | `by-profile`, `by-habit`, `by-habit-date` (`habitId,date`), `by-profile-date` |
 | `achievements` | `id`    | `by-profile`, `by-profile-key` (`profileId,key`)                        |
+| `reminders`    | `profileId` | `by-profile` (`profileId`)                                          |
+
+- La versión 2 añade el store `reminders` mediante una migración nueva; la versión 1 permanece
+  intacta y los datos existentes se conservan al actualizar.
 
 - Los cambios de esquema se hacen añadiendo una nueva entrada a `migrations` (nunca modificando
   una ya publicada). `LATEST_DB_VERSION` se deriva de la lista.
@@ -134,8 +160,8 @@ src/
 - Todos los stores de dominio guardan `profileId` y tienen un índice `by-profile`.
 - Los repositorios de cada feature deberán consultar **siempre** filtrando por el perfil activo.
 - `deleteProfileWithData` borra en una única transacción el perfil y sus registros en `habits`,
-  `entries` y `achievements`. Está cubierto por pruebas que verifican que los datos de otros
-  perfiles permanecen intactos.
+  `entries`, `achievements` y `reminders`. Está cubierto por pruebas que verifican que los datos
+  de otros perfiles permanecen intactos.
 - Los hábitos y sus registros se leen siempre filtrando por el perfil activo; los registros
   heredados o incompletos se ignoran al leer para no romper la interfaz.
 
@@ -211,6 +237,64 @@ src/
   accesible con detalle al pasar el cursor o enfocar, y al pulsarla o usar «Ver este periodo» se
   cambia el periodo mostrado.
 
+### PWA y modo sin conexión
+
+- **Manifest** (`public/manifest.webmanifest`): `display: standalone`, `lang: es`, `start_url` y
+  `scope` relativos (`./`) para respetar `/HabitFlow/`, iconos 192×192, 512×512 y maskable
+  512×512, más `apple-touch-icon` de 180×180 y metadatos móviles/Apple en `index.html`.
+- **Instalación**: `src/features/pwa/pwaInstall.ts` captura `beforeinstallprompt` al arrancar
+  (`initPwaInstallCapture` en `main.tsx`), guarda el evento en memoria y expone `canInstall`,
+  `isStandalone` y `promptInstall()`. El botón «Instalar app» lanza el diálogo nativo y muestra
+  el resultado; si el navegador no ofrece el diálogo, la tarjeta muestra instrucciones manuales.
+  `appinstalled` y `(display-mode: standalone)` / `navigator.standalone` marcan la app como
+  instalada.
+- **Service worker**: `pwa/service-worker.js` es una plantilla; el plugin
+  `pwaServiceWorkerPlugin` de `vite.config.ts` inyecta en `dist/sw.js` la lista exacta de
+  recursos de `dist` (shell, assets, fuentes, iconos y manifest), la versión hash de la caché y la
+  ruta del shell. En `install` precarga todo y hace `skipWaiting`; en `activate` borra cachés
+  antiguas de `habiflow-shell-*` y hace `clients.claim`; las navegaciones usan red primero con
+  respaldo en caché (`index.html`) y el resto de recursos propios usa caché primero con
+  actualización en red. `notificationclick` enfoca una ventana existente o abre la app.
+- **Registro**: `registerServiceWorker()` se llama en `main.tsx` y solo registra si
+  `import.meta.env.PROD`; el ámbito y el script respetan `import.meta.env.BASE_URL`. El estado
+  (`idle`, `registering`, `ready`, `unsupported`, `error`) alimenta la tarjeta «App instalable».
+  En desarrollo no se registra nada para evitar cachés obsoletas.
+
+### Recordatorios diarios
+
+- **Store `reminders`**: `{ profileId, enabled, time: 'HH:MM', lastNotifiedDate: 'YYYY-MM-DD' | null,
+  updatedAt }`, con clave `profileId` e índice `by-profile`. Por defecto cada perfil empieza
+  desactivado a las `20:00`; los registros heredados o corruptos se sanean al leer.
+- **Permiso**: se consulta el estado real (`default`, `granted`, `denied` o `unsupported`) y solo
+  se pide permiso al activar el recordatorio. Sin permiso concedido no se guarda como activo y se
+  explica el bloqueo o la falta de soporte.
+- **Cuándo se envía**: la hora local actual debe ser igual o posterior a `time`, `enabled` debe
+  estar activo, `lastNotifiedDate` no puede ser hoy y deben existir hábitos activos programados
+  para hoy sin registro `completed` (los hábitos a abandonar cuentan como pendientes si no tienen
+  día limpio). El aviso usa `serviceWorkerRegistration.showNotification` si hay service worker o
+  `new Notification` como alternativa, con título «HabitFlow · Recordatorio diario» y hasta tres
+  nombres de hábitos pendientes.
+- **Una vez al día**: tras enviar (o si no hay pendientes) se guarda la fecha local en
+  `lastNotifiedDate`, de modo que no se repite al recargar ni en las comprobaciones siguientes.
+  Se comprueba cada 15 s y al volver a la pestaña, solo mientras HabitFlow está abierta.
+
+### Copias de seguridad
+
+- **Formato**: `{ format: 'habiflow-backup', version: 1, exportedAt, profiles, habits, entries,
+  achievements, reminders }`. La exportación incluye todos los perfiles y datos válidos de todos
+  los stores, ordenados de forma estable, y se descarga como
+  `habiflow-copia-YYYY-MM-DD.json`.
+- **Validación estricta antes de escribir**: comprueba tamaño máximo del archivo (10 MB), límites
+  de entidades (50 perfiles, 1000 hábitos, 100 000 registros, 10 000 logros, 50 recordatorios),
+  formato y versión, tipos y opciones, normalización de nombres de perfil/hábito, fechas ISO y
+  `YYYY-MM-DD`, frecuencias, objetivos, estados, referencias entre entidades, identificadores
+  deterministas, duplicados y notas. Los problemas se agrupan en `BackupValidationError`.
+- **Importación atómica**: si la validación pasa, una única transacción `readwrite` limpia y
+  vuelve a escribir los cinco stores; cualquier fallo cancela la transacción y deja los datos
+  actuales intactos. La interfaz muestra un resumen y pide confirmación antes de reemplazar; tras
+  importar, `ProfilesProvider` incrementa `revision` y se recargan perfiles, hábitos, logros y
+  recordatorios del perfil activo.
+
 ### localStorage — clave `habiflow.preferences.v1`
 
 ```json
@@ -241,7 +325,7 @@ src/
   previas de cada tema; el botón sol/luna de la barra superior (y del onboarding) alterna rápido
   entre claro y oscuro.
 
-## Funcionalidad actual (Fase 6)
+## Funcionalidad actual (Fase 7)
 
 - **Onboarding** cuando no hay perfiles: nombre, avatar y color con validación y botón de tema.
 - **Crear, editar, cambiar y eliminar perfiles** desde la interfaz.
@@ -291,9 +375,23 @@ src/
   - Rankings de hábitos más constantes y más difíciles, y lista de cumplimiento por hábito con
     completados, porcentaje, recaídas y variación frente al periodo anterior.
   - Estados vacío (sin hábitos), de carga y de error con reintento; todo aislado por perfil.
+- **PWA instalable y sin conexión**:
+  - Manifest e iconos propios; botón «Instalar app» con el aviso nativo del navegador cuando está
+    disponible e instrucciones manuales si no; estado de app instalada.
+  - Service worker real en producción que precarga el shell y permite recargar la aplicación
+    completa sin red; tarjeta «App instalable» con el estado real del modo sin conexión.
+- **Recordatorio diario**:
+  - Ajuste por perfil de activado/desactivado y hora, con permiso real de notificaciones del
+    sistema y mensajes claros si está denegado o no hay soporte.
+  - Notificación del sistema una vez al día cuando la hora ya se cumplió y quedan hábitos
+    pendientes, con marca persistida para no repetir el aviso; solo mientras la app está abierta.
+- **Copia de seguridad** (en «Perfiles»):
+  - Exportación completa de todos los perfiles y datos a un JSON descargable.
+  - Importación validada, con confirmación y resumen, que sustituye todos los datos de forma
+    atómica y refresca la interfaz; los archivos inválidos no modifican nada.
 - **Panel principal** con resumen de solo lectura de los hábitos de hoy, tarjeta de logros y
   rachas con acceso directo a la página de Logros, tarjeta «Estadísticas de la semana» con acceso
-  a Estadísticas, y hoja de ruta con la fase pendiente (Sin conexión).
+  a Estadísticas, y tarjetas de Recordatorio diario y App instalable.
 - **Estados de carga y error** con reintento si IndexedDB no está disponible.
 - **Diseño responsive**: sidebar en escritorio (≥1024 px), navegación inferior en móvil, modales
   como hoja inferior en móvil (foco atrapado, Escape, restauración del foco), toasts con barra de
@@ -305,7 +403,8 @@ src/
 npm run test
 ```
 
-- `src/core/db/database.test.ts`: esquema, índices, persistencia tras reconexión, índice único.
+- `src/core/db/database.test.ts`: esquema v2, stores e índices (incluido `reminders`), persistencia
+  tras reconexión e índice único.
 - `src/core/storage/preferences.test.ts`: defaults, fusión, datos corruptos, saneado y `theme`.
 - `src/features/preferences/theme.test.ts`: resolución de tema, aplicación al DOM, theme-color,
   transición circular con View Transitions y omisión con movimiento reducido.
@@ -348,10 +447,31 @@ npm run test
 - `src/features/statistics/StatisticsPage.test.tsx`: flujos de integración de estadísticas
   (porcentajes, comparaciones, rankings y evolución semanal/mensual, gráfico interactivo y cambio
   de periodo, periodos sin datos y vuelta al actual, aislamiento entre perfiles y persistencia).
+- `src/features/pwa/pwaInstall.test.ts`: captura de `beforeinstallprompt`, lanzamiento del diálogo
+  nativo, cancelación y detección de instalación.
+- `src/features/pwa/registerServiceWorker.test.ts`: registro solo en producción, ámbito y script,
+  estados de soporte, error y reintento.
+- `src/features/pwa/PwaCard.test.tsx`: integración de la tarjeta PWA (instalación nativa, aviso e
+  instrucciones manuales, estado sin conexión).
+- `src/features/reminders/reminderLogic.test.ts`: validación de horas, valores por defecto,
+  saneado, vencimiento diario, hábitos pendientes y texto de la notificación.
+- `src/features/reminders/reminderService.test.ts`: persistencia por perfil, validaciones, marca
+  diaria y borrado en cascada al eliminar el perfil.
+- `src/features/reminders/notificationService.test.ts`: permiso y envío con Notification API,
+  service worker, denegación y navegador sin soporte.
+- `src/features/reminders/remindersUi.test.tsx`: flujos de integración de recordatorios (activar,
+  guardar hora, permiso denegado/no compatible, notificación real única, sin aviso si todo está
+  completado, aislamiento entre perfiles y persistencia).
+- `src/features/backup/backupValidation.test.ts`: validación completa de copias (estructura,
+  perfiles, hábitos, registros, logros, recordatorios, límites, duplicados y referencias).
+- `src/features/backup/backupService.test.ts`: exportación completa, roundtrip, importación
+  atómica, rechazo sin modificar datos y nombre de archivo.
+- `src/features/backup/BackupCard.test.tsx`: flujos de exportación descargable, confirmación e
+  importación con refresco de UI y rechazo de archivos inválidos.
 
-En total: **106 pruebas en 17 archivos**.
+En total: **149 pruebas en 27 archivos**.
 
-## Hoja de ruta
+## Estado del proyecto
 
-La fase pendiente (PWA y funcionalidades finales) está detallada en
-[`TASKS.md`](./TASKS.md).
+Las siete fases están completadas y verificadas. El detalle de tareas y criterios de cada fase
+está en [`TASKS.md`](./TASKS.md).

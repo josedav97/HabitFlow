@@ -11,6 +11,7 @@ import type { Achievement } from './types';
 
 interface AchievementsSnapshot {
   profileId: string;
+  revision: number;
   achievements: Achievement[];
 }
 
@@ -32,7 +33,7 @@ function toErrorMessage(error: unknown): string {
  * interrumpir al abrir la app.
  */
 export function AchievementsProvider({ children }: { children: ReactNode }) {
-  const { activeProfile } = useProfiles();
+  const { activeProfile, revision } = useProfiles();
   const { habits, entries, status: habitsStatus } = useHabits();
   const { notify } = useToast();
   const today = useToday();
@@ -53,7 +54,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     syncedProfileRef.current = null;
     processedKeysRef.current = new Set();
-  }, [profileId]);
+  }, [profileId, revision]);
 
   useEffect(() => {
     if (!profileId) return;
@@ -61,7 +62,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
     selectAchievementsByProfile(profileId).then(
       (achievements) => {
         if (cancelled) return;
-        setSnapshot({ profileId, achievements });
+        setSnapshot({ profileId, revision, achievements });
         setError(null);
       },
       (cause: unknown) => {
@@ -72,11 +73,13 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [profileId, attempt]);
+  }, [profileId, attempt, revision]);
 
   const profileError = profileId && error?.profileId === profileId ? error.message : null;
   const profileAchievements =
-    profileId && snapshot?.profileId === profileId ? snapshot.achievements : null;
+    profileId && snapshot?.profileId === profileId && snapshot.revision === revision
+      ? snapshot.achievements
+      : null;
   const status: AchievementsStatus =
     profileId === null ? 'ready' : profileError ? 'error' : profileAchievements ? 'ready' : 'loading';
 

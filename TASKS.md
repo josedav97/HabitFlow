@@ -1,6 +1,6 @@
 # HabitFlow — Plan de desarrollo por fases
 
-> Estado actual: **Fase 6 completada** · Siguiente: **Fase 7 — PWA y funcionalidades finales**
+> Estado actual: **Fase 7 completada** · **Proyecto completo**
 > Última actualización: 2026-12-22
 
 ## Reglas del proyecto
@@ -169,9 +169,34 @@
 
 **Resultado esperado:** consultar el cumplimiento real y su evolución semanal y mensual, comparar periodos y detectar los hábitos más constantes y más difíciles a partir de los registros del perfil activo. ✅
 
-## FASE 7 — PWA y funcionalidades finales
-- [ ] Manifest e instalación en PC y móviles.
-- [ ] Service worker y funcionamiento sin conexión.
-- [ ] Recordatorios y notificaciones.
-- [ ] Exportación e importación JSON con validación.
-- [ ] Pruebas de funcionamiento completas.
+## FASE 7 — PWA y funcionalidades finales ✅
+
+### PWA, instalación y sin conexión
+- [x] Manifest completo (`public/manifest.webmanifest`) con nombre, descripción, idioma, `display: standalone`, colores, `start_url`/`scope` relativos e iconos 192, 512 y maskable; icono `apple-touch-icon` 180×180 y metadatos móviles/Apple en `index.html`.
+- [x] Instalación real en PC y móviles: captura de `beforeinstallprompt`, botón «Instalar app» que lanza el diálogo nativo, detección de app instalada (`appinstalled`/modo standalone) e instrucciones manuales cuando el navegador no ofrece el diálogo.
+- [x] Service worker propio (`pwa/service-worker.js`) generado en el build con la lista exacta de recursos de `dist` y versión por hash; precachea el shell, limpia cachés antiguas, sirve navegación con red primero y respaldo en caché, y enfoca la app al pulsar una notificación.
+- [x] Registro del service worker solo en producción con ámbito `/HabitFlow/`, estado real de preparación sin conexión en la tarjeta PWA y soporte de recarga completa sin red.
+- [x] `vite preview` sirve la build con la base `/HabitFlow/` para verificar la PWA en local igual que en GitHub Pages.
+
+### Recordatorios y notificaciones
+- [x] Esquema IndexedDB v2 con store `reminders` (clave `profileId` e índice `by-profile`), migración versionada y borrado en cascada al eliminar un perfil.
+- [x] Ajustes de recordatorio diario por perfil: activado/desactivado y hora `HH:MM`, persistidos en IndexedDB con saneado de registros heredados y validación.
+- [x] Permiso real de notificaciones del sistema (Notification API o `serviceWorkerRegistration.showNotification`), con estados claro, denegado, no compatible y solicitud al activar.
+- [x] Aviso diario real mientras HabitFlow está abierta: solo si la hora configurada ya se cumplió, hay hábitos activos programados pendientes y no se avisó hoy; una única notificación al día con marca persistida, sin repetir al recargar y sin aviso si todo está completado.
+- [x] Comprobación periódica cada 15 s y al volver a la pestaña; aislamiento por perfil y tarjeta «Recordatorio diario» en el panel principal.
+
+### Exportación e importación JSON
+- [x] Exportación completa y ordenada de perfiles, hábitos, registros, logros y recordatorios a un archivo `habiflow-copia-YYYY-MM-DD.json` descargable, con resumen en toast.
+- [x] Validación estricta del archivo antes de tocar la base: formato, versión, tamaño máximo, tipos, opciones, normalización de nombres, fechas, frecuencias, objetivos, referencias entre entidades, duplicados, notas, logros y recordatorios.
+- [x] Importación atómica en una única transacción IndexedDB que sustituye todos los stores; si falla, los datos actuales permanecen intactos.
+- [x] Confirmación con resumen y aviso de reemplazo antes de importar, errores claros por archivo inválido y recarga propagada de perfiles, hábitos, logros y recordatorios tras importar.
+- [x] Tarjeta «Copia de seguridad» en la página de Perfiles.
+
+### Interfaz y verificación
+- [x] Panel principal actualizado con las tarjetas de recordatorio y app instalable en lugar de la hoja de ruta; tarjetas accesibles, responsive y adaptadas a claro/oscuro.
+- [x] Pruebas unitarias y de integración de PWA (instalación, service worker, tarjeta), recordatorios (lógica, servicio, notificaciones, UI y flujo diario real), validación y servicio de copias (roundtrip, rechazo de archivos inválidos, atomicidad) y flujos de exportación/importación.
+- [x] `typecheck`, `lint`, `test` (149 pruebas en 27 archivos) y `build` sin errores ni avisos.
+- [x] Verificación manual en navegador real con la build de producción en Brave: manifest e iconos válidos, requisitos de instalación sin errores, service worker activo y recarga completa sin conexión real, botón de instalación nativo, notificación real con permiso concedido, exportación descargada, importación con confirmación y refresco de UI, rechazo de archivo inválido, claro/oscuro y escritorio 1440×900 / móvil 390×844 sin desbordamientos ni errores de consola.
+- [x] Ajuste detectado durante la verificación: la vista previa de producción usa la misma base `/HabitFlow/` que GitHub Pages.
+
+**Resultado esperado:** app instalable y utilizable sin conexión, con recordatorios diarios reales, copias de seguridad exportables/importables validadas y todas las funcionalidades anteriores intactas. ✅

@@ -37,7 +37,7 @@ export async function upsertProfile(profile: Profile): Promise<void> {
  */
 export async function deleteProfileWithData(id: string): Promise<boolean> {
   return withTransaction(
-    ['profiles', 'habits', 'entries', 'achievements'],
+    ['profiles', 'habits', 'entries', 'achievements', 'reminders'],
     'readwrite',
     async (transaction) => {
       const existing = await requestToPromise(
@@ -48,6 +48,7 @@ export async function deleteProfileWithData(id: string): Promise<boolean> {
       await deleteByIndex(transaction, 'habits', 'by-profile', id);
       await deleteByIndex(transaction, 'entries', 'by-profile', id);
       await deleteByIndex(transaction, 'achievements', 'by-profile', id);
+      await deleteByIndex(transaction, 'reminders', 'by-profile', id);
       await requestToPromise(transaction.objectStore('profiles').delete(id));
       return true;
     },
