@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   CalendarDays,
   Check,
   Pencil,
@@ -19,6 +18,7 @@ import { TodaySummaryCard } from '@/features/dashboard/components/TodaySummaryCa
 import { AppearanceCard } from '@/features/preferences/components/AppearanceCard';
 import { ProfileFormModal } from '@/features/profiles/components/ProfileFormModal';
 import { useProfiles } from '@/features/profiles/useProfiles';
+import { StatisticsSummaryCard } from '@/features/statistics/components/StatisticsSummaryCard';
 import type { AppView } from '@/app/navigation';
 
 export interface DashboardPageProps {
@@ -26,12 +26,6 @@ export interface DashboardPageProps {
 }
 
 const ROADMAP = [
-  {
-    icon: BarChart3,
-    title: 'Estadísticas',
-    description: 'Porcentajes y evolución basados en datos reales.',
-    phase: 'Fase 6',
-  },
   {
     icon: WifiOff,
     title: 'Sin conexión',
@@ -134,6 +128,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       <TodaySummaryCard onOpenHabits={() => onNavigate('habits')} />
 
       <AchievementsSummaryCard onOpenAchievements={() => onNavigate('achievements')} />
+
+      <StatisticsSummaryCard onOpenStatistics={() => onNavigate('statistics')} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <section className="flex flex-col rounded-[28px] border border-line bg-surface p-6 shadow-card">

@@ -1,7 +1,7 @@
 # HabitFlow — Plan de desarrollo por fases
 
-> Estado actual: **Fase 5 completada** · Siguiente: **Fase 6 — Estadísticas**
-> Última actualización: 2026-12-21
+> Estado actual: **Fase 6 completada** · Siguiente: **Fase 7 — PWA y funcionalidades finales**
+> Última actualización: 2026-12-22
 
 ## Reglas del proyecto
 
@@ -146,12 +146,28 @@
 
 **Resultado esperado:** ver rachas y récords personales reales, desbloquear y conservar insignias por constancia con avisos al conseguirlas, y recibir mensajes motivacionales y comprensivos ante recaídas. ✅
 
-## FASE 6 — Estadísticas
-- [ ] Porcentajes de cumplimiento.
-- [ ] Estadísticas semanales y mensuales.
-- [ ] Comparaciones de progreso.
-- [ ] Hábitos más constantes y más difíciles.
-- [ ] Evolución histórica y gráficos interactivos.
+## FASE 6 — Estadísticas ✅
+
+### Estadísticas y progreso
+- [x] Porcentajes de cumplimiento reales por periodo y por hábito, calculados solo sobre días programados dentro de la ventana activa de cada hábito (creación hasta hoy o archivo inclusive), con hoy pendiente perdonado, hábitos semanales prorrateados y recaídas contadas como oportunidades fallidas.
+- [x] Vista semanal (lunes a domingo) y mensual (meses naturales) con navegación entre periodos, botón «Volver al periodo actual» y estado «Periodo sin datos».
+- [x] Resumen del periodo con cumplimiento, comparación frente al periodo anterior (puntos porcentuales y completados), actividad, hábitos con datos, pendientes y recaídas.
+- [x] Comparaciones de progreso con etiquetas claras («vs. semana anterior», «vs. mes anterior») y estado sin datos comparables.
+- [x] Rankings de los 3 hábitos más constantes y los 3 más difíciles, con desempate estable y porcentaje por hábito.
+- [x] Evolución histórica interactiva: 8 semanas o 6 meses en gráfico de barras propio (sin librerías externas), con detalle al pasar el cursor, enfocar o pulsar una barra, selección de periodo y botón «Ver este periodo».
+- [x] Página «Estadísticas» (`#/estadisticas`) con pestañas Semanal/Mensual, lista de cumplimiento por hábito y estados vacío, de carga y de error con reintento.
+- [x] Tarjeta «Estadísticas de la semana» en el panel principal con acceso directo a Estadísticas.
+- [x] Navegación de seis secciones (Inicio, Hábitos, Calendario, Estadísticas, Logros y Perfiles) adaptada y legible en móvil a 390 px.
+- [x] Estadísticas derivadas y de solo lectura desde `habits` y `entries`; sin cambios de esquema en IndexedDB.
+
+### Verificación
+- [x] Pruebas unitarias de la lógica de estadísticas: periodos semanales/mensuales y navegación, cumplimiento por hábito y periodo (frecuencias, ventana de archivo, hoy pendiente, recaídas, días no programados y tope del 100 %), comparaciones, rankings, evolución y formateo.
+- [x] Pruebas de integración de UI: porcentajes, comparaciones, rankings y evolución semanal/mensual; gráfico interactivo y cambio de periodo; periodos sin datos y vuelta al actual; aislamiento entre perfiles y persistencia al reabrir (106 pruebas en 17 archivos).
+- [x] `typecheck`, `lint`, `test` y `build` sin errores ni avisos.
+- [x] Verificación manual en navegador real (claro y oscuro; escritorio 1440×900 y móvil 390×844): gráfico con hover real y botón «Ver este periodo», pestañas, periodos sin datos, tarjeta del panel y navegación inferior de seis elementos sin desbordamiento ni errores de consola.
+- [x] Ajuste detectado durante las pruebas: la barra activa del gráfico mantiene su detalle al seleccionar un periodo y el botón «Ver este periodo» actualiza el periodo mostrado.
+
+**Resultado esperado:** consultar el cumplimiento real y su evolución semanal y mensual, comparar periodos y detectar los hábitos más constantes y más difíciles a partir de los registros del perfil activo. ✅
 
 ## FASE 7 — PWA y funcionalidades finales
 - [ ] Manifest e instalación en PC y móviles.

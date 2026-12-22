@@ -14,6 +14,7 @@ import { Onboarding } from '@/features/profiles/components/Onboarding';
 import { ProfilesPage } from '@/features/profiles/pages/ProfilesPage';
 import { ProfilesProvider } from '@/features/profiles/ProfilesProvider';
 import { useProfiles } from '@/features/profiles/useProfiles';
+import { StatisticsPage } from '@/features/statistics/pages/StatisticsPage';
 import { useHashRoute } from './useHashRoute';
 
 function SplashScreen() {
@@ -69,6 +70,8 @@ function AppContent() {
         <HabitsPage />
       ) : view === 'calendar' ? (
         <CalendarPage onNavigate={navigate} />
+      ) : view === 'statistics' ? (
+        <StatisticsPage onNavigate={navigate} />
       ) : view === 'achievements' ? (
         <AchievementsPage onNavigate={navigate} />
       ) : (

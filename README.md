@@ -3,7 +3,7 @@
 Aplicación local y privada para construir hábitos que duran. Todo el progreso vive en el
 dispositivo del usuario: sin cuentas, sin servidores y sin dependencias de red.
 
-> **Estado:** Fase 5 (Gamificación) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
+> **Estado:** Fase 6 (Estadísticas) completada. Consulta el plan y el avance en [`TASKS.md`](./TASKS.md).
 
 ## Stack
 
@@ -45,7 +45,7 @@ src/
 ├─ app/                    # Composición de la aplicación
 │  ├─ App.tsx              # Providers + estados globales (carga, error, onboarding, shell)
 │  ├─ navigation.ts        # Vistas, etiquetas e hashes
-│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/calendario, #/logros, #/perfiles)
+│  └─ useHashRoute.ts      # Enrutado ligero por hash (#/inicio, #/habitos, #/calendario, #/estadisticas, #/logros, #/perfiles)
 ├─ core/                   # Infraestructura sin dependencias de React
 │  ├─ db/
 │  │  ├─ database.ts       # Conexión, transacciones y helpers tipados de IndexedDB
@@ -94,6 +94,10 @@ src/
 │  │  ├─ calendarFormat.ts     # Ventana de actividad, resumen diario, intensidad, semanas y historial
 │  │  ├─ components/       # MonthCalendar, DayDetailPanel, YearHeatmap, HabitHistorySection
 │  │  └─ pages/CalendarPage.tsx
+│  ├─ statistics/          # Estadísticas semanales y mensuales (derivadas, solo lectura)
+│  │  ├─ statisticsLogic.ts    # Periodos, cumplimiento, comparaciones, rankings y evolución
+│  │  ├─ components/       # EvolutionChart, HabitRanking, HabitStatsList, StatisticsSummaryCard
+│  │  └─ pages/StatisticsPage.tsx
 │  └─ dashboard/
 │     ├─ components/TodaySummaryCard.tsx
 │     └─ pages/DashboardPage.tsx
@@ -188,6 +192,25 @@ src/
 - **Borrado en cascada**: al eliminar un hábito se borran también sus logros en la misma
   transacción; al eliminar un perfil se borran todos sus datos.
 
+### Estadísticas
+
+- **Sin cambios de esquema**: las estadísticas son derivadas y de solo lectura sobre `habits` y
+  `entries` (versión 1) del perfil activo; no se guarda ningún dato nuevo.
+- **Periodos**: las semanas van de lunes a domingo y los meses son naturales; la vista arranca en el
+  periodo actual y permite navegar a periodos anteriores (nunca a fechas futuras).
+- **Cumplimiento**: solo cuentan los días programados dentro de la ventana activa del hábito (desde
+  su creación hasta hoy, o hasta la fecha de archivo inclusive). El día de hoy pendiente no resta;
+  los hábitos «veces por semana» prorratean sus repeticiones entre los días activos; las recaídas
+  cuentan como oportunidades no completadas y el porcentaje se limita al 100 %.
+- **Comparaciones**: diferencia en puntos porcentuales y en completados frente a la semana o mes
+  anterior; sin datos comparables se muestra un guion.
+- **Rankings**: 3 hábitos más constantes (mayor cumplimiento) y 3 más difíciles (menor
+  cumplimiento), con desempate estable.
+- **Evolución**: 8 semanas o 6 meses terminando en el periodo seleccionado, dibujados con gráfico de
+  barras propio (SVG/HTML y tokens semánticos, sin librerías de gráficos). Cada barra es un botón
+  accesible con detalle al pasar el cursor o enfocar, y al pulsarla o usar «Ver este periodo» se
+  cambia el periodo mostrado.
+
 ### localStorage — clave `habiflow.preferences.v1`
 
 ```json
@@ -218,7 +241,7 @@ src/
   previas de cada tema; el botón sol/luna de la barra superior (y del onboarding) alterna rápido
   entre claro y oscuro.
 
-## Funcionalidad actual (Fase 5)
+## Funcionalidad actual (Fase 6)
 
 - **Onboarding** cuando no hay perfiles: nombre, avatar y color con validación y botón de tema.
 - **Crear, editar, cambiar y eliminar perfiles** desde la interfaz.
@@ -258,9 +281,19 @@ src/
   - Mensajes comprensivos ante recaídas: en el diálogo antes de confirmar (con la racha viva),
     en la tarjeta del día después de registrar la recaída y en el mensaje motivacional de Logros,
     conservando siempre el récord personal y las insignias ya conseguidas.
+- **Estadísticas** (página «Estadísticas», `#/estadisticas`):
+  - Pestañas semanal y mensual con navegación entre periodos, botón «Volver al periodo actual» y
+    estado «Periodo sin datos».
+  - Tarjetas de cumplimiento, comparación con el periodo anterior (puntos y completados) y
+    actividad del periodo (hábitos, sin completar y recaídas).
+  - Gráfico interactivo de evolución (8 semanas o 6 meses) con detalle por barra, selección de
+    periodo y botón «Ver este periodo».
+  - Rankings de hábitos más constantes y más difíciles, y lista de cumplimiento por hábito con
+    completados, porcentaje, recaídas y variación frente al periodo anterior.
+  - Estados vacío (sin hábitos), de carga y de error con reintento; todo aislado por perfil.
 - **Panel principal** con resumen de solo lectura de los hábitos de hoy, tarjeta de logros y
-  rachas con acceso directo a la página de Logros, además de la hoja de ruta actualizada
-  (Estadísticas, Sin conexión).
+  rachas con acceso directo a la página de Logros, tarjeta «Estadísticas de la semana» con acceso
+  a Estadísticas, y hoja de ruta con la fase pendiente (Sin conexión).
 - **Estados de carga y error** con reintento si IndexedDB no está disponible.
 - **Diseño responsive**: sidebar en escritorio (≥1024 px), navegación inferior en móvil, modales
   como hoja inferior en móvil (foco atrapado, Escape, restauración del foco), toasts con barra de
@@ -309,10 +342,16 @@ npm run test
 - `src/features/achievements/AchievementsPage.test.tsx`: flujos de integración de logros (rachas,
   récords e insignias, desbloqueo con aviso, recaída con mensajes comprensivos, aislamiento entre
   perfiles, persistencia sin repetir avisos y estado vacío).
+- `src/features/statistics/statisticsLogic.test.ts`: periodos semanales y mensuales, navegación,
+  cumplimiento por hábito y periodo (ventana activa, archivo, hoy pendiente, recaídas, días no
+  programados, frecuencias y tope del 100 %), comparaciones, rankings, evolución y formateo.
+- `src/features/statistics/StatisticsPage.test.tsx`: flujos de integración de estadísticas
+  (porcentajes, comparaciones, rankings y evolución semanal/mensual, gráfico interactivo y cambio
+  de periodo, periodos sin datos y vuelta al actual, aislamiento entre perfiles y persistencia).
 
-En total: **92 pruebas en 15 archivos**.
+En total: **106 pruebas en 17 archivos**.
 
 ## Hoja de ruta
 
-Las siguientes fases (estadísticas y PWA) están detalladas en
+La fase pendiente (PWA y funcionalidades finales) está detallada en
 [`TASKS.md`](./TASKS.md).
